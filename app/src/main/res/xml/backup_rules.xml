@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SENA-BAR v1.2 Security Hardening (API 26–30 Auto Backup):
+  Explicitly prevents unencrypted Android cloud auto-backup of local Room SQLite databases
+  (which store immutable POS ledgers, staff accounts, and salted PIN hashes), DataStore/SharedPrefs,
+  and internal app files. Authorized cloud backup happens exclusively via user-authenticated
+  Google Drive & Sheets sync or manual CSV export.
+-->
+<full-backup-content>
+    <exclude domain="database" path="." />
+    <exclude domain="sharedpref" path="." />
+    <exclude domain="file" path="." />
+    <exclude domain="root" path="." />
+</full-backup-content>

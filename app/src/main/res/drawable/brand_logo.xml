@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <!-- Rounded Emerald Badge Background -->
+    <path
+        android:fillColor="#15803D"
+        android:pathData="M20,4 L76,4 A16,16 0 0,1 92,20 L92,76 A16,16 0 0,1 76,92 L20,92 A16,16 0 0,1 4,76 L4,20 A16,16 0 0,1 20,4 Z" />
+    <!-- Subtle Inner Mint Ring -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#DCFCE7"
+        android:strokeAlpha="0.35"
+        android:strokeWidth="2"
+        android:pathData="M22,10 L74,10 A12,12 0 0,1 86,22 L86,74 A12,12 0 0,1 74,86 L22,86 A12,12 0 0,1 10,74 L10,22 A12,12 0 0,1 22,10 Z" />
+    <!-- Cocktail / Hospitality Glass Icon -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M28,24 L68,24 L51,48 L51,66 L61,66 L61,72 L35,72 L35,66 L45,66 L45,48 Z" />
+    <!-- Mint Garnish Leaf Accent -->
+    <path
+        android:fillColor="#86EFAC"
+        android:pathData="M56,28 C61,20 71,20 73,27 C67,31 61,32 56,28 Z" />
+    <!-- Liquid Line inside Glass -->
+    <path
+        android:fillColor="#DCFCE7"
+        android:pathData="M37,31 L59,31 L48,45 Z" />
+</vector>
