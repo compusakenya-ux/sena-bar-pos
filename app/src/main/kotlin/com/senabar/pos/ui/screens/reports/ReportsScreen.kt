@@ -1,6 +1,7 @@
 package com.senabar.pos.ui.screens.reports
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -46,7 +48,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.senabar.pos.core.security.AuthenticatedUser
 import com.senabar.pos.core.security.AuthorizationGuard
 import com.senabar.pos.core.security.Permission
@@ -58,18 +59,7 @@ import com.senabar.pos.data.local.entity.SaleStatus
 import com.senabar.pos.domain.usecase.DailySalesReport
 import com.senabar.pos.domain.usecase.ManagerAnalyticsReport
 import com.senabar.pos.domain.usecase.ShiftOperationsReport
-import com.senabar.pos.ui.theme.BarStationTeal
-import com.senabar.pos.ui.theme.BarStationTealLight
-import com.senabar.pos.ui.theme.KitchenStationForest
-import com.senabar.pos.ui.theme.KitchenStationForestLight
-import com.senabar.pos.ui.theme.SenaGreenDeep
-import com.senabar.pos.ui.theme.SenaMintContainer
-import com.senabar.pos.ui.theme.StatusDanger
-import com.senabar.pos.ui.theme.StatusDangerLight
-import com.senabar.pos.ui.theme.StatusInfo
-import com.senabar.pos.ui.theme.StatusInfoLight
-import com.senabar.pos.ui.theme.StatusSuccess
-import com.senabar.pos.ui.theme.StatusSuccessLight
+import com.senabar.pos.ui.theme.SenaBarTheme
 import java.time.LocalDate
 
 @Composable
@@ -99,7 +89,11 @@ fun ReportsScreen(
     onRefresh(effectiveDate, rangeDays)
   }
 
-  Column(modifier = Modifier.fillMaxSize()) {
+  Column(
+    modifier = Modifier
+      .fillMaxSize()
+      .background(MaterialTheme.colorScheme.background)
+  ) {
     when {
       canViewProfit -> {
         PrimaryTabRow(selectedTabIndex = selectedTab) {
@@ -115,18 +109,18 @@ fun ReportsScreen(
         }
       }
       else -> {
-        Surface(color = SenaMintContainer, modifier = Modifier.fillMaxWidth()) {
+        Surface(color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxWidth()) {
           Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             Text(
               "My Shift Summary (Today Only)",
               style = MaterialTheme.typography.titleMedium,
-              color = SenaGreenDeep,
+              color = MaterialTheme.colorScheme.onPrimaryContainer,
               fontWeight = FontWeight.Bold
             )
             Text(
               "Waiter role: shows your personal shift sales today. Venue-wide & profit reports require Supervisor or Manager access.",
-              style = MaterialTheme.typography.labelSmall,
-              color = SenaGreenDeep
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onPrimaryContainer
             )
           }
         }
@@ -198,8 +192,8 @@ fun ReportsScreen(
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
           )
-          Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf(PaymentMethod.CASH, PaymentMethod.MPESA).forEach { m ->
+          LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            items(listOf(PaymentMethod.CASH, PaymentMethod.MPESA)) { m ->
               FilterChip(
                 selected = method == m,
                 onClick = { method = m },
@@ -250,7 +244,10 @@ fun ReportsScreen(
             }
           },
           enabled = reason.trim().length >= 3,
-          colors = ButtonDefaults.buttonColors(containerColor = StatusDanger)
+          colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.error,
+            contentColor = MaterialTheme.colorScheme.onError
+          )
         ) { Text("Confirm Void") }
       },
       dismissButton = { TextButton(onClick = { expenseToVoid = null }) { Text("Cancel") } }
@@ -266,6 +263,7 @@ private fun DailySalesReportTab(
   report: DailySalesReport?,
   onViewReceipt: (String) -> Unit
 ) {
+  val semantic = SenaBarTheme.colors
   val today = LocalDate.now(KesFormatter.KENYA_ZONE)
   LazyColumn(
     modifier = Modifier.fillMaxSize(),
@@ -306,15 +304,15 @@ private fun DailySalesReportTab(
         MetricCard(
           title = "Net Sales (${report.completedCount})",
           value = KesFormatter.formatCompact(report.netSalesKes),
-          bg = StatusSuccessLight,
-          fg = StatusSuccess,
+          bg = semantic.successBg,
+          fg = semantic.successFg,
           modifier = Modifier.weight(1f)
         )
         MetricCard(
           title = "Voided (${report.voidedCount})",
           value = KesFormatter.formatCompact(report.voidedSalesKes),
-          bg = StatusDangerLight,
-          fg = StatusDanger,
+          bg = semantic.dangerBg,
+          fg = semantic.dangerFg,
           modifier = Modifier.weight(1f)
         )
       }
@@ -325,15 +323,15 @@ private fun DailySalesReportTab(
         MetricCard(
           title = "Bar Sales",
           value = KesFormatter.formatCompact(report.barRevenueKes),
-          bg = BarStationTealLight,
-          fg = BarStationTeal,
+          bg = semantic.barBg,
+          fg = semantic.barFg,
           modifier = Modifier.weight(1f)
         )
         MetricCard(
           title = "Kitchen Sales",
           value = KesFormatter.formatCompact(report.kitchenRevenueKes),
-          bg = KitchenStationForestLight,
-          fg = KitchenStationForest,
+          bg = semantic.kitchenBg,
+          fg = semantic.kitchenFg,
           modifier = Modifier.weight(1f)
         )
       }
@@ -369,7 +367,7 @@ private fun DailySalesReportTab(
       Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, if (isVoided) StatusDanger.copy(alpha = 0.4f) else MaterialTheme.colorScheme.outline)
+        border = BorderStroke(1.dp, if (isVoided) semantic.dangerFg.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outline)
       ) {
         Row(
           modifier = Modifier
@@ -381,15 +379,15 @@ private fun DailySalesReportTab(
           Column(modifier = Modifier.weight(1f)) {
             Text(
               "${sale.tableOrTab} • ${sale.receiptNo}",
-              fontSize = 14.sp,
+              style = MaterialTheme.typography.titleSmall,
               fontWeight = FontWeight.Bold,
               maxLines = 1,
               overflow = TextOverflow.Ellipsis
             )
             Text(
               "${sale.waiterName} • ${PaymentMethod.displayLabel(sale.paymentMethod)}${if (isVoided) " • VOIDED" else ""}",
-              fontSize = 11.sp,
-              color = if (isVoided) StatusDanger else MaterialTheme.colorScheme.onSurfaceVariant,
+              style = MaterialTheme.typography.bodySmall,
+              color = if (isVoided) semantic.dangerFg else MaterialTheme.colorScheme.onSurfaceVariant,
               maxLines = 1,
               overflow = TextOverflow.Ellipsis
             )
@@ -398,15 +396,15 @@ private fun DailySalesReportTab(
           Column(horizontalAlignment = Alignment.End) {
             Text(
               KesFormatter.formatCompact(sale.totalKes),
-              fontSize = 14.sp,
+              style = MaterialTheme.typography.titleSmall,
               fontWeight = FontWeight.Bold,
-              color = if (isVoided) StatusDanger else MaterialTheme.colorScheme.onSurface,
+              color = if (isVoided) semantic.dangerFg else MaterialTheme.colorScheme.onSurface,
               textDecoration = if (isVoided) TextDecoration.LineThrough else TextDecoration.None,
               maxLines = 1,
               softWrap = false
             )
             TextButton(onClick = { onViewReceipt(sale.id) }, contentPadding = PaddingValues(0.dp)) {
-              Text("View", fontSize = 12.sp)
+              Text("View", style = MaterialTheme.typography.labelMedium)
             }
           }
         }
@@ -421,6 +419,7 @@ private fun ShiftOperationsTab(
   onRangeChange: (Long) -> Unit,
   report: ShiftOperationsReport?
 ) {
+  val semantic = SenaBarTheme.colors
   LazyColumn(
     modifier = Modifier.fillMaxSize(),
     contentPadding = PaddingValues(12.dp),
@@ -444,15 +443,15 @@ private fun ShiftOperationsTab(
         MetricCard(
           title = "Net Revenue (${report.completedSalesCount})",
           value = KesFormatter.formatCompact(report.netRevenueKes),
-          bg = StatusSuccessLight,
-          fg = StatusSuccess,
+          bg = semantic.successBg,
+          fg = semantic.successFg,
           modifier = Modifier.weight(1f)
         )
         MetricCard(
           title = "Voided (${report.voidedSalesCount})",
           value = KesFormatter.formatCompact(report.voidedTotalKes),
-          bg = StatusDangerLight,
-          fg = StatusDanger,
+          bg = semantic.dangerBg,
+          fg = semantic.dangerFg,
           modifier = Modifier.weight(1f)
         )
       }
@@ -523,6 +522,7 @@ private fun ManagerAnalyticsTab(
   onRangeChange: (Long) -> Unit,
   report: ManagerAnalyticsReport?
 ) {
+  val semantic = SenaBarTheme.colors
   LazyColumn(
     modifier = Modifier.fillMaxSize(),
     contentPadding = PaddingValues(12.dp),
@@ -546,15 +546,15 @@ private fun ManagerAnalyticsTab(
         MetricCard(
           title = "Net Revenue",
           value = KesFormatter.formatCompact(report.netRevenueKes),
-          bg = StatusSuccessLight,
-          fg = StatusSuccess,
+          bg = semantic.successBg,
+          fg = semantic.successFg,
           modifier = Modifier.weight(1f)
         )
         MetricCard(
           title = "Gross Profit (${"%.1f".format(report.grossMarginPercent)}%)",
           value = KesFormatter.formatCompact(report.grossProfitKes),
-          bg = StatusInfoLight,
-          fg = StatusInfo,
+          bg = semantic.infoBg,
+          fg = semantic.infoFg,
           modifier = Modifier.weight(1f)
         )
       }
@@ -647,6 +647,7 @@ private fun ExpensesTab(
   onAddClick: () -> Unit,
   onVoidClick: (ExpenseEntity) -> Unit
 ) {
+  val semantic = SenaBarTheme.colors
   LazyColumn(
     modifier = Modifier.fillMaxSize(),
     contentPadding = PaddingValues(12.dp),
@@ -654,8 +655,13 @@ private fun ExpensesTab(
   ) {
     if (canRecordExpense) {
       item {
-        Button(onClick = onAddClick, modifier = Modifier.fillMaxWidth()) {
-          Text("+ Record Venue Expense")
+        Button(
+          onClick = onAddClick,
+          modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 44.dp)
+        ) {
+          Text("+ Record Venue Expense", maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
       }
     }
@@ -667,7 +673,7 @@ private fun ExpensesTab(
       Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, if (voided) StatusDanger.copy(alpha = 0.4f) else MaterialTheme.colorScheme.outline)
+        border = BorderStroke(1.dp, if (voided) semantic.dangerFg.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outline)
       ) {
         Row(
           modifier = Modifier
@@ -679,14 +685,14 @@ private fun ExpensesTab(
           Column(modifier = Modifier.weight(1f)) {
             Text(
               "${exp.category}: ${exp.description}",
-              fontSize = 14.sp,
+              style = MaterialTheme.typography.titleSmall,
               fontWeight = FontWeight.SemiBold,
               maxLines = 2,
               overflow = TextOverflow.Ellipsis
             )
             Text(
               "${KesFormatter.formatTimestamp(exp.createdAt)} • ${exp.actorName} • ${PaymentMethod.displayLabel(exp.paymentMethod)}",
-              fontSize = 11.sp,
+              style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
               maxLines = 1,
               overflow = TextOverflow.Ellipsis
@@ -694,8 +700,8 @@ private fun ExpensesTab(
             if (voided) {
               Text(
                 "VOIDED by ${exp.voidedByName.orEmpty()} (${exp.voidReason.orEmpty()})",
-                fontSize = 11.sp,
-                color = StatusDanger
+                style = MaterialTheme.typography.bodySmall,
+                color = semantic.dangerFg
               )
             }
           }
@@ -703,15 +709,17 @@ private fun ExpensesTab(
           Column(horizontalAlignment = Alignment.End) {
             Text(
               KesFormatter.formatCompact(exp.amountKes),
-              fontSize = 14.sp,
+              style = MaterialTheme.typography.titleSmall,
               fontWeight = FontWeight.Bold,
-              color = if (voided) StatusDanger else MaterialTheme.colorScheme.onSurface,
+              color = if (voided) semantic.dangerFg else MaterialTheme.colorScheme.onSurface,
               textDecoration = if (voided) TextDecoration.LineThrough else TextDecoration.None,
               maxLines = 1,
               softWrap = false
             )
             if (!voided && canRecordExpense) {
-              TextButton(onClick = { onVoidClick(exp) }) { Text("Void", color = StatusDanger, fontSize = 12.sp) }
+              TextButton(onClick = { onVoidClick(exp) }) {
+                Text("Void", color = semantic.dangerFg, style = MaterialTheme.typography.labelMedium)
+              }
             }
           }
         }
@@ -728,12 +736,20 @@ private fun MetricCard(
   fg: Color,
   modifier: Modifier = Modifier
 ) {
-  Surface(modifier = modifier, color = bg, shape = RoundedCornerShape(12.dp)) {
-    Column(modifier = Modifier.padding(10.dp)) {
+  Surface(
+    modifier = modifier.heightIn(min = 64.dp),
+    color = bg,
+    shape = RoundedCornerShape(12.dp)
+  ) {
+    Column(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(10.dp),
+      verticalArrangement = Arrangement.SpaceBetween
+    ) {
       Text(
         title,
-        fontSize = 11.sp,
-        lineHeight = 14.sp,
+        style = MaterialTheme.typography.labelMedium,
         color = fg,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis
@@ -741,8 +757,7 @@ private fun MetricCard(
       Spacer(Modifier.height(4.dp))
       Text(
         value,
-        fontSize = 14.sp,
-        lineHeight = 18.sp,
+        style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
         color = fg,
         maxLines = 1,
@@ -762,8 +777,7 @@ private fun SummaryLine(label: String, value: String, highlight: Boolean = false
   ) {
     Text(
       label,
-      fontSize = 13.sp,
-      lineHeight = 17.sp,
+      style = MaterialTheme.typography.bodyMedium,
       color = if (highlight) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
       fontWeight = if (highlight) FontWeight.Bold else FontWeight.Normal,
       maxLines = 2,
@@ -773,8 +787,7 @@ private fun SummaryLine(label: String, value: String, highlight: Boolean = false
     Spacer(Modifier.width(8.dp))
     Text(
       value,
-      fontSize = 13.sp,
-      lineHeight = 17.sp,
+      style = MaterialTheme.typography.bodyMedium,
       fontWeight = if (highlight) FontWeight.Bold else FontWeight.SemiBold,
       color = if (highlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
       maxLines = 1,

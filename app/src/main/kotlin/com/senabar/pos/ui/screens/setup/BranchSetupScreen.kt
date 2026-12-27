@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -41,14 +43,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.senabar.pos.R
 import com.senabar.pos.core.security.PinHasher
 import com.senabar.pos.core.util.ReceiptFormatter
 import com.senabar.pos.data.local.SenaBarCatalogSeed
 import com.senabar.pos.domain.repository.DefaultStaffSetup
-import com.senabar.pos.ui.theme.SenaGreenDeep
-import com.senabar.pos.ui.theme.SenaMintContainer
 
 @Composable
 fun BranchSetupScreen(
@@ -96,23 +97,22 @@ fun BranchSetupScreen(
       .fillMaxSize()
       .background(MaterialTheme.colorScheme.background)
       .verticalScroll(rememberScrollState())
-      .padding(20.dp),
+      .padding(horizontal = 16.dp, vertical = 14.dp),
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.spacedBy(14.dp)
   ) {
-    Spacer(Modifier.height(6.dp))
     Image(
       painter = painterResource(id = R.drawable.brand_logo),
       contentDescription = "SENA-BAR Logo",
       modifier = Modifier
-        .size(76.dp)
-        .clip(RoundedCornerShape(18.dp))
+        .size(68.dp)
+        .clip(RoundedCornerShape(16.dp))
     )
-    Surface(color = SenaMintContainer, shape = RoundedCornerShape(20.dp)) {
+    Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(20.dp)) {
       Text(
         text = "SENA-BAR v1.2",
         style = MaterialTheme.typography.labelLarge,
-        color = SenaGreenDeep,
+        color = MaterialTheme.colorScheme.onPrimaryContainer,
         fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)
       )
@@ -120,13 +120,16 @@ fun BranchSetupScreen(
     Text(
       text = "Bar & Restaurant POS Setup",
       style = MaterialTheme.typography.headlineMedium,
-      textAlign = TextAlign.Center
+      color = MaterialTheme.colorScheme.onBackground,
+      textAlign = TextAlign.Center,
+      modifier = Modifier.fillMaxWidth()
     )
     Text(
       text = "Configure your bar, lounge, or restaurant terminal in KES. Offline-first with 4-role staff PINs, Kitchen Display (KDS), and Google Drive/Sheets backup.",
       style = MaterialTheme.typography.bodyMedium,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
-      textAlign = TextAlign.Center
+      textAlign = TextAlign.Center,
+      modifier = Modifier.fillMaxWidth()
     )
 
     // 1. Venue & Branch Profile
@@ -137,7 +140,9 @@ fun BranchSetupScreen(
       elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
       Column(
-        modifier = Modifier.padding(16.dp),
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
       ) {
         Text(
@@ -148,7 +153,7 @@ fun BranchSetupScreen(
         OutlinedTextField(
           value = businessName,
           onValueChange = { businessName = it },
-          label = { Text("Business / Venue Name *") },
+          label = { Text("Business / Venue Name *", maxLines = 1, overflow = TextOverflow.Ellipsis) },
           placeholder = { Text("e.g. Sena Lounge & Grill") },
           singleLine = true,
           modifier = Modifier.fillMaxWidth()
@@ -159,23 +164,26 @@ fun BranchSetupScreen(
             FilterChip(
               selected = businessType == type,
               onClick = { businessType = type },
-              label = { Text(type) }
+              label = { Text(type, maxLines = 1, softWrap = false) }
             )
           }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
           OutlinedTextField(
             value = branchName,
             onValueChange = { branchName = it },
-            label = { Text("Branch Name *") },
-            placeholder = { Text("e.g. Westlands Main") },
+            label = { Text("Branch Name *", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            placeholder = { Text("Westlands Main") },
             singleLine = true,
             modifier = Modifier.weight(1.4f)
           )
           OutlinedTextField(
             value = branchCode,
             onValueChange = { if (it.length <= 6) branchCode = it.uppercase() },
-            label = { Text("Code") },
+            label = { Text("Code", maxLines = 1, overflow = TextOverflow.Ellipsis) },
             placeholder = { Text("WST") },
             singleLine = true,
             modifier = Modifier.weight(0.7f)
@@ -184,16 +192,19 @@ fun BranchSetupScreen(
         OutlinedTextField(
           value = location,
           onValueChange = { location = it },
-          label = { Text("Location / Town") },
+          label = { Text("Location / Town", maxLines = 1, overflow = TextOverflow.Ellipsis) },
           placeholder = { Text("e.g. Woodvale Grove, Westlands") },
           singleLine = true,
           modifier = Modifier.fillMaxWidth()
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
           OutlinedTextField(
             value = phone,
             onValueChange = { phone = it },
-            label = { Text("Phone") },
+            label = { Text("Phone", maxLines = 1, overflow = TextOverflow.Ellipsis) },
             placeholder = { Text("07XX XXX XXX") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
@@ -202,8 +213,8 @@ fun BranchSetupScreen(
           OutlinedTextField(
             value = tillOrPaybill,
             onValueChange = { tillOrPaybill = it },
-            label = { Text("M-Pesa Till / Paybill") },
-            placeholder = { Text("e.g. 884210") },
+            label = { Text("M-Pesa Till", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            placeholder = { Text("884210") },
             singleLine = true,
             modifier = Modifier.weight(1f)
           )
@@ -211,7 +222,7 @@ fun BranchSetupScreen(
         OutlinedTextField(
           value = kraPin,
           onValueChange = { kraPin = it.uppercase() },
-          label = { Text("KRA PIN (Optional, prints on receipts)") },
+          label = { Text("KRA PIN (Optional)", maxLines = 1, overflow = TextOverflow.Ellipsis) },
           placeholder = { Text("e.g. P051234567X") },
           singleLine = true,
           modifier = Modifier.fillMaxWidth()
@@ -227,27 +238,32 @@ fun BranchSetupScreen(
       elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
       Column(
-        modifier = Modifier.padding(16.dp),
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
       ) {
         Text(
-          "2. Initial Manager Account (Full Access)",
+          "2. Initial Manager Account",
           style = MaterialTheme.typography.titleMedium,
           color = MaterialTheme.colorScheme.primary
         )
         OutlinedTextField(
           value = managerName,
           onValueChange = { managerName = it },
-          label = { Text("Manager Full Name *") },
+          label = { Text("Manager Full Name *", maxLines = 1, overflow = TextOverflow.Ellipsis) },
           placeholder = { Text("e.g. Grace Wanjiku") },
           singleLine = true,
           modifier = Modifier.fillMaxWidth()
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
           OutlinedTextField(
             value = managerPin,
             onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) managerPin = it },
-            label = { Text("Manager PIN (4-6 digits) *") },
+            label = { Text("PIN (4-6) *", maxLines = 1, overflow = TextOverflow.Ellipsis) },
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
             singleLine = true,
@@ -256,7 +272,7 @@ fun BranchSetupScreen(
           OutlinedTextField(
             value = confirmPin,
             onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) confirmPin = it },
-            label = { Text("Confirm PIN *") },
+            label = { Text("Confirm *", maxLines = 1, overflow = TextOverflow.Ellipsis) },
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
             singleLine = true,
@@ -272,11 +288,16 @@ fun BranchSetupScreen(
             checked = seedStarterCatalog,
             onCheckedChange = { seedStarterCatalog = it }
           )
-          Column {
-            Text("Load Kenyan Beers & Restaurant Menu", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+          Spacer(Modifier.width(4.dp))
+          Column(modifier = Modifier.weight(1f)) {
             Text(
-              "One-tap starter menu: Tusker, White Cap, Balozi, Guinness, Spirits & Tots, Dawa Cocktail, Mbuzi Choma, Tilapia, Ugali, Chips & Bar Bites in KES.",
-              style = MaterialTheme.typography.labelSmall,
+              "Load Kenyan Beers & Restaurant Menu",
+              style = MaterialTheme.typography.titleSmall,
+              fontWeight = FontWeight.SemiBold
+            )
+            Text(
+              "Pre-loads 81 authentic Kenyan beers, spirits, cocktails, Nyama Choma, Tilapia, Ugali & sides in KES.",
+              style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant
             )
           }
@@ -292,7 +313,9 @@ fun BranchSetupScreen(
       elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
       Column(
-        modifier = Modifier.padding(16.dp),
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
       ) {
         Row(
@@ -308,62 +331,72 @@ fun BranchSetupScreen(
             )
             Text(
               "Create Supervisor, Waiter & Chef/Kitchen accounts now (or add later under Staff).",
-              style = MaterialTheme.typography.labelSmall,
+              style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant
             )
           }
+          Spacer(Modifier.width(8.dp))
           Switch(checked = includeQuickTeam, onCheckedChange = { includeQuickTeam = it })
         }
 
         if (includeQuickTeam) {
-          Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+          ) {
             OutlinedTextField(
               value = supervisorName,
               onValueChange = { supervisorName = it },
-              label = { Text("Supervisor Name") },
+              label = { Text("Supervisor", maxLines = 1, overflow = TextOverflow.Ellipsis) },
               singleLine = true,
               modifier = Modifier.weight(1.2f)
             )
             OutlinedTextField(
               value = supervisorPin,
               onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) supervisorPin = it },
-              label = { Text("PIN (opt)") },
+              label = { Text("PIN", maxLines = 1, overflow = TextOverflow.Ellipsis) },
               visualTransformation = PasswordVisualTransformation(),
               keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
               singleLine = true,
               modifier = Modifier.weight(0.8f)
             )
           }
-          Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+          ) {
             OutlinedTextField(
               value = waiterName,
               onValueChange = { waiterName = it },
-              label = { Text("Waiter Name") },
+              label = { Text("Waiter", maxLines = 1, overflow = TextOverflow.Ellipsis) },
               singleLine = true,
               modifier = Modifier.weight(1.2f)
             )
             OutlinedTextField(
               value = waiterPin,
               onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) waiterPin = it },
-              label = { Text("PIN (opt)") },
+              label = { Text("PIN", maxLines = 1, overflow = TextOverflow.Ellipsis) },
               visualTransformation = PasswordVisualTransformation(),
               keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
               singleLine = true,
               modifier = Modifier.weight(0.8f)
             )
           }
-          Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+          ) {
             OutlinedTextField(
               value = chefName,
               onValueChange = { chefName = it },
-              label = { Text("Chef / Kitchen Name") },
+              label = { Text("Chef / KDS", maxLines = 1, overflow = TextOverflow.Ellipsis) },
               singleLine = true,
               modifier = Modifier.weight(1.2f)
             )
             OutlinedTextField(
               value = chefPin,
               onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) chefPin = it },
-              label = { Text("PIN (opt)") },
+              label = { Text("PIN", maxLines = 1, overflow = TextOverflow.Ellipsis) },
               visualTransformation = PasswordVisualTransformation(),
               keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
               singleLine = true,
@@ -379,7 +412,8 @@ fun BranchSetupScreen(
         text = validationError!!,
         color = MaterialTheme.colorScheme.error,
         style = MaterialTheme.typography.bodyMedium,
-        fontWeight = FontWeight.Medium
+        fontWeight = FontWeight.Medium,
+        modifier = Modifier.fillMaxWidth()
       )
     }
 
@@ -419,17 +453,26 @@ fun BranchSetupScreen(
       },
       modifier = Modifier
         .fillMaxWidth()
-        .height(54.dp),
+        .heightIn(min = 52.dp),
       shape = RoundedCornerShape(12.dp)
     ) {
-      Text("Save Venue & Launch SENA-BAR POS", style = MaterialTheme.typography.titleMedium)
+      Text(
+        "Save Venue & Launch POS",
+        style = MaterialTheme.typography.titleMedium,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+      )
     }
 
     Text(
-      text = ReceiptFormatter.APP_BRAND_FOOTER,
+      text = ReceiptFormatter.MANDATORY_RECEIPT_FOOTER,
       style = MaterialTheme.typography.labelSmall,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
-      modifier = Modifier.padding(vertical = 8.dp)
+      textAlign = TextAlign.Center,
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(vertical = 8.dp)
     )
+    Spacer(Modifier.height(4.dp))
   }
 }

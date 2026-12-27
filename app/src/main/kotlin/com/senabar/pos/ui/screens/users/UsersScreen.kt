@@ -1,13 +1,18 @@
 package com.senabar.pos.ui.screens.users
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -38,33 +43,30 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.senabar.pos.core.security.PinHasher
 import com.senabar.pos.core.security.TaskPermissions
 import com.senabar.pos.core.security.UserRole
 import com.senabar.pos.data.local.entity.UserEntity
-import com.senabar.pos.ui.theme.BarStationTeal
-import com.senabar.pos.ui.theme.BarStationTealLight
-import com.senabar.pos.ui.theme.SenaGreenDeep
-import com.senabar.pos.ui.theme.SenaGreenPrimary
-import com.senabar.pos.ui.theme.SenaMintContainer
-import com.senabar.pos.ui.theme.StatusDanger
-import com.senabar.pos.ui.theme.StatusDangerLight
-import com.senabar.pos.ui.theme.StatusWarning
-import com.senabar.pos.ui.theme.StatusWarningLight
+import com.senabar.pos.ui.theme.SenaBarTheme
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun UsersScreen(
   users: List<UserEntity>,
   onCreateUser: (fullName: String, role: UserRole, pin: String, permissions: TaskPermissions) -> Unit,
   onUpdateUser: (userId: String, fullName: String, role: UserRole, permissions: TaskPermissions, isActive: Boolean, newPin: String?) -> Unit
 ) {
+  val semantic = SenaBarTheme.colors
   var showAddDialog by remember { mutableStateOf(false) }
   var editingUser by remember { mutableStateOf<UserEntity?>(null) }
 
   LazyColumn(
-    modifier = Modifier.fillMaxSize(),
-    contentPadding = PaddingValues(14.dp),
+    modifier = Modifier
+      .fillMaxSize()
+      .background(MaterialTheme.colorScheme.background),
+    contentPadding = PaddingValues(12.dp),
     verticalArrangement = Arrangement.spacedBy(10.dp)
   ) {
     item {
@@ -74,24 +76,36 @@ fun UsersScreen(
         verticalAlignment = Alignment.CenterVertically
       ) {
         Column(modifier = Modifier.weight(1f)) {
-          Text("Staff & 4-Role Security", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
           Text(
-            "Manager • Supervisor (PIN Override & Shift Ops) • Waiter (POS & Tables) • Chef / Kitchen (KDS & 86).",
-            style = MaterialTheme.typography.labelSmall,
+            "Staff & 4-Role Security",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+          )
+          Text(
+            "Manager • Supervisor • Waiter • Chef / Kitchen (KDS).",
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
           )
         }
-        Button(onClick = { showAddDialog = true }) { Text("+ Staff") }
+        Spacer(Modifier.width(8.dp))
+        Button(
+          onClick = { showAddDialog = true },
+          contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+        ) {
+          Text("+ Staff", maxLines = 1, softWrap = false)
+        }
       }
     }
 
     items(users, key = { it.id }) { user ->
       val role = UserRole.fromString(user.role)
       val (badgeBg, badgeFg) = when (role) {
-        UserRole.MANAGER -> SenaMintContainer to SenaGreenDeep
-        UserRole.SUPERVISOR -> BarStationTealLight to BarStationTeal
-        UserRole.WAITER -> StatusWarningLight to StatusWarning
-        UserRole.CHEF_KITCHEN -> SenaMintContainer to SenaGreenPrimary
+        UserRole.MANAGER -> semantic.successBg to semantic.successFg
+        UserRole.SUPERVISOR -> semantic.barBg to semantic.barFg
+        UserRole.WAITER -> semantic.warningBg to semantic.warningFg
+        UserRole.CHEF_KITCHEN -> semantic.kitchenBg to semantic.kitchenFg
       }
 
       Card(
@@ -100,38 +114,62 @@ fun UsersScreen(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         shape = RoundedCornerShape(12.dp)
       ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(12.dp),
+          verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
           Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
           ) {
-            Column {
-              Text(user.fullName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-              Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+              Text(
+                user.fullName,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+              )
+              FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+              ) {
                 Surface(color = badgeBg, shape = RoundedCornerShape(6.dp)) {
                   Text(
                     "${role.badgeLabel} • ${role.displayName}",
                     color = badgeFg,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                   )
                 }
                 if (!user.isActive) {
-                  Surface(color = StatusDangerLight, shape = RoundedCornerShape(6.dp)) {
+                  Surface(color = semantic.dangerBg, shape = RoundedCornerShape(6.dp)) {
                     Text(
                       "INACTIVE",
-                      color = StatusDanger,
+                      color = semantic.dangerFg,
                       style = MaterialTheme.typography.labelSmall,
                       fontWeight = FontWeight.Bold,
-                      modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                      maxLines = 1,
+                      softWrap = false,
+                      modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                     )
                   }
                 }
               }
             }
-            OutlinedButton(onClick = { editingUser = user }) { Text("Edit") }
+            Spacer(Modifier.width(8.dp))
+            OutlinedButton(
+              onClick = { editingUser = user },
+              contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+            ) {
+              Text("Edit", maxLines = 1, softWrap = false)
+            }
           }
 
           val summary = when (role) {
@@ -140,7 +178,12 @@ fun UsersScreen(
             UserRole.WAITER -> "Service: POS Orders & Tabs, Send KOT to Kitchen, Print Receipts, Own Shift Sales & Read-Only Pick-Up Alerts"
             UserRole.CHEF_KITCHEN -> "Kitchen Exclusive: In Process Cooking & Pick-Up Approval Controls + Real-time Menu 86 Toggle"
           }
-          Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+          Text(
+            summary,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth()
+          )
         }
       }
     }
@@ -199,7 +242,7 @@ private fun StaffEditorDialog(
 
   AlertDialog(
     onDismissRequest = onDismiss,
-    title = { Text(title) },
+    title = { Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
     text = {
       Column(
         modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -208,14 +251,20 @@ private fun StaffEditorDialog(
         OutlinedTextField(
           value = name,
           onValueChange = { name = it },
-          label = { Text("Staff Full Name *") },
+          label = { Text("Staff Full Name *", maxLines = 1, overflow = TextOverflow.Ellipsis) },
           singleLine = true,
           modifier = Modifier.fillMaxWidth()
         )
         OutlinedTextField(
           value = pin,
           onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) pin = it },
-          label = { Text(if (requirePin) "Login PIN (4-6 digits) *" else "Reset PIN (optional, 4-6 digits)") },
+          label = {
+            Text(
+              if (requirePin) "Login PIN (4-6 digits) *" else "Reset PIN (optional)",
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis
+            )
+          },
           visualTransformation = PasswordVisualTransformation(),
           keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
           singleLine = true,
@@ -231,7 +280,7 @@ private fun StaffEditorDialog(
                 role = option
                 perms = TaskPermissions.defaultFor(option)
               },
-              label = { Text(option.displayName) }
+              label = { Text(option.displayName, maxLines = 1, softWrap = false) }
             )
           }
         }
@@ -254,7 +303,7 @@ private fun StaffEditorDialog(
             UserRole.CHEF_KITCHEN -> "Exclusive control over Kitchen Display (In Process Cooking & Approval for Pick Up) plus real-time Menu 86 toggle."
             else -> ""
           }
-          Text(roleDesc, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+          Text(roleDesc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
         }
 
         if (!requirePin) {
@@ -282,6 +331,7 @@ private fun PermissionSwitch(label: String, checked: Boolean, onCheckedChange: (
     verticalAlignment = Alignment.CenterVertically
   ) {
     Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+    Spacer(Modifier.width(8.dp))
     Switch(checked = checked, onCheckedChange = onCheckedChange)
   }
 }

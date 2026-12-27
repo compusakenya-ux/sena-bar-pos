@@ -4,15 +4,17 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -49,7 +51,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.senabar.pos.core.security.AuthenticatedUser
 import com.senabar.pos.core.security.AuthorizationGuard
 import com.senabar.pos.core.security.Permission
@@ -60,18 +61,10 @@ import com.senabar.pos.data.local.entity.ProductEntity
 import com.senabar.pos.data.local.entity.ProductStation
 import com.senabar.pos.data.local.entity.StockMovementEntity
 import com.senabar.pos.data.local.entity.StockMovementType
-import com.senabar.pos.ui.theme.BarStationTeal
-import com.senabar.pos.ui.theme.BarStationTealLight
-import com.senabar.pos.ui.theme.KitchenStationForest
-import com.senabar.pos.ui.theme.KitchenStationForestLight
-import com.senabar.pos.ui.theme.StatusDanger
-import com.senabar.pos.ui.theme.StatusDangerLight
-import com.senabar.pos.ui.theme.StatusSuccess
-import com.senabar.pos.ui.theme.StatusSuccessLight
-import com.senabar.pos.ui.theme.StatusWarning
-import com.senabar.pos.ui.theme.StatusWarningLight
+import com.senabar.pos.ui.theme.SenaBarTheme
 import kotlinx.coroutines.flow.Flow
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun InventoryScreen(
   user: AuthenticatedUser,
@@ -84,6 +77,7 @@ fun InventoryScreen(
   onStockAdjustment: (String, Double, String, String) -> Unit,
   onToggleAvailability: (String, Boolean, String) -> Unit
 ) {
+  val semantic = SenaBarTheme.colors
   val canAddStock = AuthorizationGuard.hasPermission(user, Permission.RECEIVE_AND_ADJUST_STOCK)
   val canAdjustPrices = AuthorizationGuard.hasPermission(user, Permission.ADJUST_PRICES)
   val canManageMenu = AuthorizationGuard.hasPermission(user, Permission.MANAGE_MENU_ITEMS)
@@ -94,7 +88,7 @@ fun InventoryScreen(
     mutableStateOf(if (user.isChefKitchen) ProductStation.KITCHEN else "ALL")
   }
   var search by remember { mutableStateOf("") }
-  var stockFilter by remember { mutableStateOf("ALL") } // ALL, LOW, 86D
+  var stockFilter by remember { mutableStateOf("ALL") }
 
   var showCreateDialog by remember { mutableStateOf(false) }
   var addStockTarget by remember { mutableStateOf<ProductEntity?>(null) }
@@ -122,7 +116,11 @@ fun InventoryScreen(
     }
   }
 
-  Column(modifier = Modifier.fillMaxSize()) {
+  Column(
+    modifier = Modifier
+      .fillMaxSize()
+      .background(MaterialTheme.colorScheme.background)
+  ) {
     Column(
       modifier = Modifier
         .fillMaxWidth()
@@ -140,7 +138,7 @@ fun InventoryScreen(
           onValueChange = { search = it },
           placeholder = {
             Text(
-              "Search beers, spirits, grill items...",
+              "Search beers, spirits, grill...",
               maxLines = 1,
               overflow = TextOverflow.Ellipsis,
               style = MaterialTheme.typography.bodyMedium
@@ -155,7 +153,8 @@ fun InventoryScreen(
           Button(
             onClick = { showCreateDialog = true },
             shape = RoundedCornerShape(12.dp),
-            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp)
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
+            modifier = Modifier.heightIn(min = 48.dp)
           ) {
             Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(2.dp))
@@ -217,13 +216,11 @@ fun InventoryScreen(
         val isKitchen = product.station.equals(ProductStation.KITCHEN, ignoreCase = true)
 
         Card(
-          modifier = Modifier
-            .fillMaxWidth()
-            .wrapContentHeight(),
+          modifier = Modifier.fillMaxWidth(),
           colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
           border = BorderStroke(
             1.dp,
-            if (!product.isAvailable) StatusDanger.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outline
+            if (!product.isAvailable) semantic.dangerFg.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outline
           ),
           shape = RoundedCornerShape(12.dp)
         ) {
@@ -233,34 +230,46 @@ fun InventoryScreen(
               .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
           ) {
-            // Row 1: Station + 86'd Badge on left, Stock Qty pill on right
-            Row(
+            // Badges wrap cleanly with FlowRow at any fontScale
+            FlowRow(
               modifier = Modifier.fillMaxWidth(),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(6.dp)
+              horizontalArrangement = Arrangement.spacedBy(6.dp),
+              verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
               Surface(
-                color = if (isKitchen) KitchenStationForestLight else BarStationTealLight,
+                color = if (isKitchen) semantic.kitchenBg else semantic.barBg,
                 shape = RoundedCornerShape(4.dp)
               ) {
                 Text(
                   text = if (isKitchen) "KITCHEN" else "BAR",
-                  color = if (isKitchen) KitchenStationForest else BarStationTeal,
-                  fontSize = 10.sp,
-                  lineHeight = 12.sp,
+                  color = if (isKitchen) semantic.kitchenFg else semantic.barFg,
+                  style = MaterialTheme.typography.labelSmall,
                   fontWeight = FontWeight.Bold,
                   maxLines = 1,
                   softWrap = false,
                   modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                 )
               }
+              Surface(
+                color = if (product.stockQty <= 0.0) semantic.dangerBg else if (isLow) semantic.warningBg else semantic.successBg,
+                shape = RoundedCornerShape(6.dp)
+              ) {
+                Text(
+                  text = "${KesFormatter.formatQty(product.stockQty)} ${product.unit}",
+                  color = if (product.stockQty <= 0.0) semantic.dangerFg else if (isLow) semantic.warningFg else semantic.successFg,
+                  style = MaterialTheme.typography.labelSmall,
+                  fontWeight = FontWeight.Bold,
+                  maxLines = 1,
+                  softWrap = false,
+                  modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                )
+              }
               if (!product.isAvailable) {
-                Surface(color = StatusDangerLight, shape = RoundedCornerShape(4.dp)) {
+                Surface(color = semantic.dangerBg, shape = RoundedCornerShape(4.dp)) {
                   Text(
                     "86'd",
-                    color = StatusDanger,
-                    fontSize = 10.sp,
-                    lineHeight = 12.sp,
+                    color = semantic.dangerFg,
+                    style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     softWrap = false,
@@ -268,46 +277,26 @@ fun InventoryScreen(
                   )
                 }
               }
-              Spacer(Modifier.weight(1f))
-              Surface(
-                color = if (product.stockQty <= 0.0) StatusDangerLight else if (isLow) StatusWarningLight else StatusSuccessLight,
-                shape = RoundedCornerShape(6.dp)
-              ) {
-                Text(
-                  text = "${KesFormatter.formatQty(product.stockQty)} ${product.unit}",
-                  color = if (product.stockQty <= 0.0) StatusDanger else if (isLow) StatusWarning else StatusSuccess,
-                  fontSize = 11.sp,
-                  lineHeight = 14.sp,
-                  fontWeight = FontWeight.Bold,
-                  maxLines = 1,
-                  softWrap = false,
-                  overflow = TextOverflow.Ellipsis,
-                  modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
-                )
-              }
             }
 
-            // Row 2: Full-width Item Name
             Text(
               text = product.name,
-              fontSize = 14.sp,
-              lineHeight = 19.sp,
+              style = MaterialTheme.typography.titleMedium,
               fontWeight = FontWeight.Bold,
               maxLines = 2,
-              overflow = TextOverflow.Ellipsis
+              overflow = TextOverflow.Ellipsis,
+              modifier = Modifier.fillMaxWidth()
             )
 
-            // Row 3: Category & SKU subtitle
             Text(
               text = "${product.category} • ${product.sku}",
-              fontSize = 11.sp,
-              lineHeight = 14.sp,
+              style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
               maxLines = 1,
-              overflow = TextOverflow.Ellipsis
+              overflow = TextOverflow.Ellipsis,
+              modifier = Modifier.fillMaxWidth()
             )
 
-            // Row 4: Clean vertical Prices on left + 86 Switch on right (zero horizontal crowding)
             Row(
               modifier = Modifier.fillMaxWidth(),
               horizontalArrangement = Arrangement.SpaceBetween,
@@ -316,8 +305,7 @@ fun InventoryScreen(
               Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                   text = "Sell: ${KesFormatter.formatCompact(product.sellingPriceKes)}",
-                  fontSize = 14.sp,
-                  lineHeight = 18.sp,
+                  style = MaterialTheme.typography.titleSmall,
                   color = MaterialTheme.colorScheme.primary,
                   fontWeight = FontWeight.Bold,
                   maxLines = 1,
@@ -326,8 +314,7 @@ fun InventoryScreen(
                 if (canViewCosts) {
                   Text(
                     text = "Cost: ${KesFormatter.formatCompact(product.buyingPriceKes)}",
-                    fontSize = 11.sp,
-                    lineHeight = 14.sp,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     softWrap = false
@@ -342,8 +329,8 @@ fun InventoryScreen(
                 ) {
                   Text(
                     text = if (product.isAvailable) "On Menu" else "86'd",
-                    fontSize = 11.sp,
-                    color = if (product.isAvailable) StatusSuccess else StatusDanger,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (product.isAvailable) semantic.successFg else semantic.dangerFg,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     softWrap = false
@@ -358,42 +345,37 @@ fun InventoryScreen(
               }
             }
 
-            // Row 5: Action buttons in LazyRow so narrow phones scroll cleanly
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
               if (canAddStock) {
-                item {
-                  Button(
-                    onClick = { addStockTarget = product },
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                  ) {
-                    Text("+ Restock", fontSize = 12.sp, maxLines = 1, softWrap = false)
-                  }
+                Button(
+                  onClick = { addStockTarget = product },
+                  contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                  Text("+ Restock", style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
                 }
               }
               if (canAdjustPrices) {
-                item {
-                  OutlinedButton(
-                    onClick = { adjustPriceTarget = product },
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                  ) {
-                    Text("Price", fontSize = 12.sp, maxLines = 1, softWrap = false)
-                  }
+                OutlinedButton(
+                  onClick = { adjustPriceTarget = product },
+                  contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                  Text("Price", style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
                 }
               }
               if (canAddStock) {
-                item {
-                  OutlinedButton(
-                    onClick = { stockAdjustTarget = product },
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                  ) {
-                    Text("Stock Take", fontSize = 12.sp, maxLines = 1, softWrap = false)
-                  }
+                OutlinedButton(
+                  onClick = { stockAdjustTarget = product },
+                  contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                  Text("Stock Take", style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
                 }
               }
-              item {
-                TextButton(onClick = { historyTarget = product }) {
-                  Text("History", fontSize = 12.sp, maxLines = 1, softWrap = false)
-                }
+              TextButton(onClick = { historyTarget = product }) {
+                Text("History", style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
               }
             }
           }
@@ -420,12 +402,15 @@ fun InventoryScreen(
       onDismissRequest = { addStockTarget = null },
       title = { Text("Restock: ${product.name}", maxLines = 2, overflow = TextOverflow.Ellipsis) },
       text = {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+          modifier = Modifier.verticalScroll(rememberScrollState()),
+          verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
           Text("Current Stock: ${KesFormatter.formatQty(product.stockQty)} ${product.unit}")
           OutlinedTextField(
             value = qtyStr,
             onValueChange = { qtyStr = it },
-            label = { Text("Quantity Received (${product.unit}) *") },
+            label = { Text("Quantity Received (${product.unit}) *", maxLines = 1, overflow = TextOverflow.Ellipsis) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
@@ -434,7 +419,7 @@ fun InventoryScreen(
             OutlinedTextField(
               value = costStr,
               onValueChange = { costStr = it },
-              label = { Text("Unit Wholesale Cost (KES)") },
+              label = { Text("Unit Wholesale Cost (KES)", maxLines = 1, overflow = TextOverflow.Ellipsis) },
               keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
               singleLine = true,
               modifier = Modifier.fillMaxWidth()
@@ -443,7 +428,7 @@ fun InventoryScreen(
           OutlinedTextField(
             value = supplierNote,
             onValueChange = { supplierNote = it },
-            label = { Text("Distributor / Delivery Note") },
+            label = { Text("Distributor / Delivery Note", maxLines = 1, overflow = TextOverflow.Ellipsis) },
             placeholder = { Text("e.g. EABL Crate Delivery / Butchery #12") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
@@ -471,12 +456,15 @@ fun InventoryScreen(
       onDismissRequest = { adjustPriceTarget = null },
       title = { Text("Adjust Menu Price: ${product.name}", maxLines = 2, overflow = TextOverflow.Ellipsis) },
       text = {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+          modifier = Modifier.verticalScroll(rememberScrollState()),
+          verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
           Text("Current Selling: ${KesFormatter.format(product.sellingPriceKes)}")
           OutlinedTextField(
             value = sellStr,
             onValueChange = { sellStr = it },
-            label = { Text("New Selling Price (KES) *") },
+            label = { Text("New Selling Price (KES) *", maxLines = 1, overflow = TextOverflow.Ellipsis) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
@@ -485,7 +473,7 @@ fun InventoryScreen(
             OutlinedTextField(
               value = buyStr,
               onValueChange = { buyStr = it },
-              label = { Text("New Wholesale Cost (KES)") },
+              label = { Text("New Wholesale Cost (KES)", maxLines = 1, overflow = TextOverflow.Ellipsis) },
               keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
               singleLine = true,
               modifier = Modifier.fillMaxWidth()
@@ -494,7 +482,7 @@ fun InventoryScreen(
           OutlinedTextField(
             value = reason,
             onValueChange = { reason = it },
-            label = { Text("Reason for Price Change (Mandatory) *") },
+            label = { Text("Reason (Mandatory) *", maxLines = 1, overflow = TextOverflow.Ellipsis) },
             placeholder = { Text("e.g. Happy hour update / EABL price review") },
             modifier = Modifier.fillMaxWidth()
           )
@@ -524,23 +512,30 @@ fun InventoryScreen(
       onDismissRequest = { stockAdjustTarget = null },
       title = { Text("Stock Take / Breakage: ${product.name}", maxLines = 2, overflow = TextOverflow.Ellipsis) },
       text = {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-          Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(
-              selected = type == StockMovementType.STOCK_TAKE,
-              onClick = { type = StockMovementType.STOCK_TAKE },
-              label = { Text("Stock Take", maxLines = 1, softWrap = false) }
-            )
-            FilterChip(
-              selected = type == StockMovementType.DAMAGE_ADJUSTMENT,
-              onClick = { type = StockMovementType.DAMAGE_ADJUSTMENT },
-              label = { Text("Breakage", maxLines = 1, softWrap = false) }
-            )
+        Column(
+          modifier = Modifier.verticalScroll(rememberScrollState()),
+          verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+          LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            item {
+              FilterChip(
+                selected = type == StockMovementType.STOCK_TAKE,
+                onClick = { type = StockMovementType.STOCK_TAKE },
+                label = { Text("Stock Take", maxLines = 1, softWrap = false) }
+              )
+            }
+            item {
+              FilterChip(
+                selected = type == StockMovementType.DAMAGE_ADJUSTMENT,
+                onClick = { type = StockMovementType.DAMAGE_ADJUSTMENT },
+                label = { Text("Breakage", maxLines = 1, softWrap = false) }
+              )
+            }
           }
           OutlinedTextField(
             value = newQtyStr,
             onValueChange = { newQtyStr = it },
-            label = { Text("Actual Counted Stock (${product.unit}) *") },
+            label = { Text("Counted Stock (${product.unit}) *", maxLines = 1, overflow = TextOverflow.Ellipsis) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
@@ -548,7 +543,7 @@ fun InventoryScreen(
           OutlinedTextField(
             value = reason,
             onValueChange = { reason = it },
-            label = { Text("Reason (Mandatory) *") },
+            label = { Text("Reason (Mandatory) *", maxLines = 1, overflow = TextOverflow.Ellipsis) },
             placeholder = { Text("e.g. 2 broken Tusker bottles / shift count") },
             modifier = Modifier.fillMaxWidth()
           )
@@ -564,7 +559,7 @@ fun InventoryScreen(
             }
           },
           enabled = (newQtyStr.toDoubleOrNull() ?: -1.0) >= 0.0 && reason.trim().length >= 3
-        ) { Text("Record Adjustment") }
+        ) { Text("Record") }
       },
       dismissButton = { TextButton(onClick = { stockAdjustTarget = null }) { Text("Cancel") } }
     )
@@ -583,27 +578,27 @@ fun InventoryScreen(
             .verticalScroll(rememberScrollState()),
           verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-          Text("Recent Price Changes", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+          Text("Recent Price Changes", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
           if (prices.isEmpty()) {
-            Text("No price changes recorded.", style = MaterialTheme.typography.bodyMedium)
+            Text("No price changes recorded.", style = MaterialTheme.typography.bodySmall)
           } else {
             prices.take(10).forEach { ph ->
               Text(
                 "${KesFormatter.formatTimestamp(ph.createdAt)} • ${KesFormatter.format(ph.oldSellingKes)} → ${KesFormatter.format(ph.newSellingKes)} by ${ph.actorName} (${ph.reason})",
-                style = MaterialTheme.typography.bodyMedium
+                style = MaterialTheme.typography.bodySmall
               )
             }
           }
           HorizontalDivider()
-          Text("Recent Stock Movements", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+          Text("Recent Stock Movements", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
           if (movements.isEmpty()) {
-            Text("No stock movements yet.", style = MaterialTheme.typography.bodyMedium)
+            Text("No stock movements yet.", style = MaterialTheme.typography.bodySmall)
           } else {
             movements.take(15).forEach { m ->
               val sign = if (m.qtyDelta >= 0) "+" else ""
               Text(
                 "${KesFormatter.formatTimestamp(m.createdAt)} • ${m.type}: $sign${KesFormatter.formatQty(m.qtyDelta)} (${KesFormatter.formatQty(m.stockBefore)} → ${KesFormatter.formatQty(m.stockAfter)}) by ${m.actorName} — ${m.note}",
-                style = MaterialTheme.typography.bodyMedium
+                style = MaterialTheme.typography.bodySmall
               )
             }
           }
@@ -640,7 +635,7 @@ private fun CreateMenuItemDialog(
         OutlinedTextField(
           value = name,
           onValueChange = { name = it },
-          label = { Text("Menu Item Name *") },
+          label = { Text("Menu Item Name *", maxLines = 1, overflow = TextOverflow.Ellipsis) },
           placeholder = { Text("e.g. Tusker Lager 500ml / Mbuzi Choma 1Kg") },
           singleLine = true,
           modifier = Modifier.fillMaxWidth()
@@ -648,17 +643,17 @@ private fun CreateMenuItemDialog(
         OutlinedTextField(
           value = sku,
           onValueChange = { sku = it },
-          label = { Text("SKU / Code (Optional)") },
+          label = { Text("SKU / Code (Optional)", maxLines = 1, overflow = TextOverflow.Ellipsis) },
           singleLine = true,
           modifier = Modifier.fillMaxWidth()
         )
         Text("Station (Routes Food to Kitchen KDS)", style = MaterialTheme.typography.labelLarge)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          ProductStation.ALL.forEach { st ->
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          items(ProductStation.ALL) { st ->
             FilterChip(
               selected = station == st,
               onClick = { station = st },
-              label = { Text(ProductStation.displayLabel(st)) }
+              label = { Text(ProductStation.displayLabel(st), maxLines = 1, softWrap = false) }
             )
           }
         }
@@ -671,21 +666,21 @@ private fun CreateMenuItemDialog(
                 category = cat
                 station = SenaBarCatalogSeed.defaultStationForCategory(cat)
               },
-              label = { Text(cat) }
+              label = { Text(cat, maxLines = 1, softWrap = false) }
             )
           }
         }
         Text("Serving / Bottle Unit", style = MaterialTheme.typography.labelLarge)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
           items(SenaBarCatalogSeed.UNITS) { u ->
-            FilterChip(selected = unit == u, onClick = { unit = u }, label = { Text(u) })
+            FilterChip(selected = unit == u, onClick = { unit = u }, label = { Text(u, maxLines = 1, softWrap = false) })
           }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           OutlinedTextField(
             value = buyPrice,
             onValueChange = { buyPrice = it },
-            label = { Text("Cost (KES)") },
+            label = { Text("Cost", maxLines = 1, overflow = TextOverflow.Ellipsis) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true,
             modifier = Modifier.weight(1f)
@@ -693,7 +688,7 @@ private fun CreateMenuItemDialog(
           OutlinedTextField(
             value = sellPrice,
             onValueChange = { sellPrice = it },
-            label = { Text("Selling (KES) *") },
+            label = { Text("Sell *", maxLines = 1, overflow = TextOverflow.Ellipsis) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true,
             modifier = Modifier.weight(1f)
@@ -703,7 +698,7 @@ private fun CreateMenuItemDialog(
           OutlinedTextField(
             value = stock,
             onValueChange = { stock = it },
-            label = { Text("Opening Stock") },
+            label = { Text("Stock", maxLines = 1, overflow = TextOverflow.Ellipsis) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true,
             modifier = Modifier.weight(1f)
@@ -711,7 +706,7 @@ private fun CreateMenuItemDialog(
           OutlinedTextField(
             value = lowAlert,
             onValueChange = { lowAlert = it },
-            label = { Text("Low Alert") },
+            label = { Text("Low", maxLines = 1, overflow = TextOverflow.Ellipsis) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true,
             modifier = Modifier.weight(1f)

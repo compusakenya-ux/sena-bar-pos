@@ -11,6 +11,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -46,24 +48,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.senabar.pos.R
 import com.senabar.pos.core.util.KesFormatter
 import com.senabar.pos.core.util.ReceiptFormatter
-import com.senabar.pos.ui.theme.BarStationTeal
-import com.senabar.pos.ui.theme.BarStationTealLight
-import com.senabar.pos.ui.theme.KitchenStationForest
-import com.senabar.pos.ui.theme.KitchenStationForestLight
-import com.senabar.pos.ui.theme.SenaSurfaceVariant
-import com.senabar.pos.ui.theme.StatusDanger
-import com.senabar.pos.ui.theme.StatusDangerLight
+import com.senabar.pos.ui.theme.SenaBarTheme
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ReceiptPreviewDialog(
   receipt: ReceiptFormatter.ReceiptData,
   onDismiss: () -> Unit
 ) {
   val context = LocalContext.current
+  val semantic = SenaBarTheme.colors
   val hasKitchenItems = receipt.lines.any { it.station.equals("KITCHEN", ignoreCase = true) }
 
   AlertDialog(
@@ -83,26 +80,28 @@ fun ReceiptPreviewDialog(
         Spacer(Modifier.height(6.dp))
         Text(
           text = receipt.businessName,
-          style = MaterialTheme.typography.titleMedium,
-          fontWeight = FontWeight.Bold,
+          style = MaterialTheme.typography.titleLarge,
           color = MaterialTheme.colorScheme.primary,
           textAlign = TextAlign.Center,
           maxLines = 2,
-          overflow = TextOverflow.Ellipsis
+          overflow = TextOverflow.Ellipsis,
+          modifier = Modifier.fillMaxWidth()
         )
         if (receipt.businessType.isNotBlank()) {
           Text(
             text = receipt.businessType,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.secondary,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
           )
         }
         Text(
           text = receipt.branchName,
           style = MaterialTheme.typography.bodyMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
-          textAlign = TextAlign.Center
+          textAlign = TextAlign.Center,
+          modifier = Modifier.fillMaxWidth()
         )
       }
     },
@@ -124,10 +123,10 @@ fun ReceiptPreviewDialog(
             horizontalAlignment = Alignment.CenterHorizontally
           ) {
             if (receipt.branchLocation.isNotBlank()) {
-              Text(receipt.branchLocation, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+              Text(receipt.branchLocation, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
             }
             if (receipt.branchPhone.isNotBlank()) {
-              Text("Tel: ${receipt.branchPhone}", style = MaterialTheme.typography.bodyMedium)
+              Text("Tel: ${receipt.branchPhone}", style = MaterialTheme.typography.bodySmall)
             }
             if (receipt.kraPin.isNotBlank()) {
               Text("KRA PIN: ${receipt.kraPin}", style = MaterialTheme.typography.labelSmall)
@@ -147,22 +146,22 @@ fun ReceiptPreviewDialog(
           Column(
             modifier = Modifier
               .fillMaxWidth()
-              .background(StatusDangerLight, RoundedCornerShape(8.dp))
-              .border(1.dp, StatusDanger, RoundedCornerShape(8.dp))
+              .background(semantic.dangerBg, RoundedCornerShape(8.dp))
+              .border(1.dp, semantic.dangerFg, RoundedCornerShape(8.dp))
               .padding(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
           ) {
             Text(
               "VOIDED / CANCELLED ORDER",
-              color = StatusDanger,
+              color = semantic.dangerFg,
               fontWeight = FontWeight.Bold,
-              style = MaterialTheme.typography.titleMedium
+              style = MaterialTheme.typography.titleSmall
             )
             if (!receipt.voidedBy.isNullOrBlank()) {
-              Text("By: ${receipt.voidedBy}", style = MaterialTheme.typography.bodyMedium, color = StatusDanger)
+              Text("By: ${receipt.voidedBy}", style = MaterialTheme.typography.bodySmall, color = semantic.dangerFg)
             }
             if (!receipt.voidReason.isNullOrBlank()) {
-              Text("Reason: ${receipt.voidReason}", style = MaterialTheme.typography.bodyMedium, color = StatusDanger)
+              Text("Reason: ${receipt.voidReason}", style = MaterialTheme.typography.bodySmall, color = semantic.dangerFg)
             }
           }
         }
@@ -176,7 +175,7 @@ fun ReceiptPreviewDialog(
         if (receipt.paymentRef.isNotBlank()) ReceiptMetaRow("M-Pesa / Ref", receipt.paymentRef)
         if (receipt.splitPaymentDetails.isNotBlank()) ReceiptMetaRow("Split Details", receipt.splitPaymentDetails)
         if (receipt.kitchenStatus.isNotBlank() && receipt.kitchenStatus != "NONE") {
-          ReceiptMetaRow("Kitchen Status", receipt.kitchenStatus, valueColor = KitchenStationForest)
+          ReceiptMetaRow("Kitchen Status", receipt.kitchenStatus, valueColor = semantic.kitchenFg)
         }
         if (receipt.customerName.isNotBlank()) {
           ReceiptMetaRow(
@@ -187,14 +186,14 @@ fun ReceiptPreviewDialog(
 
         if (receipt.orderNotes.isNotBlank()) {
           Surface(
-            color = SenaSurfaceVariant,
+            color = MaterialTheme.colorScheme.surfaceVariant,
             shape = RoundedCornerShape(8.dp),
             modifier = Modifier.fillMaxWidth()
           ) {
             Text(
               text = "Order Note: ${receipt.orderNotes}",
-              style = MaterialTheme.typography.bodyMedium,
-              color = MaterialTheme.colorScheme.onPrimaryContainer,
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
               modifier = Modifier.padding(8.dp)
             )
           }
@@ -204,58 +203,57 @@ fun ReceiptPreviewDialog(
 
         receipt.lines.forEach { line ->
           val isKitchen = line.station.equals("KITCHEN", ignoreCase = true)
-          Row(
+          Column(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Top
+            verticalArrangement = Arrangement.spacedBy(2.dp)
           ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-              Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.Top
+            ) {
+              Text(
+                text = line.productName,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+              )
+              Spacer(Modifier.width(8.dp))
+              Text(
+                text = KesFormatter.formatCompact(line.lineTotalKes),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false
+              )
+            }
+            FlowRow(
+              horizontalArrangement = Arrangement.spacedBy(6.dp),
+              verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+              Surface(
+                color = if (isKitchen) semantic.kitchenBg else semantic.barBg,
+                shape = RoundedCornerShape(4.dp)
               ) {
-                Surface(
-                  color = if (isKitchen) KitchenStationForestLight else BarStationTealLight,
-                  shape = RoundedCornerShape(4.dp)
-                ) {
-                  Text(
-                    text = if (isKitchen) "KITCHEN" else "BAR",
-                    color = if (isKitchen) KitchenStationForest else BarStationTeal,
-                    fontSize = 9.sp,
-                    lineHeight = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
-                  )
-                }
                 Text(
-                  line.productName,
-                  fontSize = 13.sp,
-                  lineHeight = 17.sp,
-                  fontWeight = FontWeight.SemiBold,
-                  maxLines = 2,
-                  overflow = TextOverflow.Ellipsis,
-                  modifier = Modifier.weight(1f)
+                  text = if (isKitchen) "KITCHEN" else "BAR",
+                  color = if (isKitchen) semantic.kitchenFg else semantic.barFg,
+                  style = MaterialTheme.typography.labelSmall,
+                  fontWeight = FontWeight.Bold,
+                  maxLines = 1,
+                  softWrap = false,
+                  modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
                 )
               }
               Text(
-                "${KesFormatter.formatQty(line.quantity)} ${line.unit} x ${KesFormatter.formatCompact(line.unitPriceKes)}",
-                fontSize = 11.sp,
-                lineHeight = 14.sp,
+                text = "${KesFormatter.formatQty(line.quantity)} ${line.unit} x ${KesFormatter.formatCompact(line.unitPriceKes)}",
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
               )
             }
-            Spacer(Modifier.width(8.dp))
-            Text(
-              KesFormatter.formatCompact(line.lineTotalKes),
-              fontSize = 13.sp,
-              fontWeight = FontWeight.SemiBold,
-              maxLines = 1,
-              softWrap = false
-            )
           }
         }
 
@@ -269,7 +267,8 @@ fun ReceiptPreviewDialog(
         }
         Row(
           modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.SpaceBetween
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically
         ) {
           Text("TOTAL", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
           Text(
@@ -283,7 +282,7 @@ fun ReceiptPreviewDialog(
         }
         ReceiptMetaRow("Amount Paid", KesFormatter.format(receipt.amountPaidKes))
         if (receipt.balanceDueKes > 0.0) {
-          ReceiptMetaRow("Tab Balance Due", KesFormatter.format(receipt.balanceDueKes), valueColor = StatusDanger)
+          ReceiptMetaRow("Tab Balance Due", KesFormatter.format(receipt.balanceDueKes), valueColor = semantic.dangerFg)
         } else if (receipt.amountPaidKes > receipt.totalKes) {
           ReceiptMetaRow("Change", KesFormatter.format(receipt.amountPaidKes - receipt.totalKes))
         }
@@ -295,7 +294,7 @@ fun ReceiptPreviewDialog(
           ) {
             Icon(Icons.Default.Restaurant, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
-            Text("Share Kitchen Ticket (KOT)", maxLines = 1, softWrap = false)
+            Text("Share Kitchen Ticket (KOT)", maxLines = 1, overflow = TextOverflow.Ellipsis)
           }
         }
 
@@ -305,7 +304,7 @@ fun ReceiptPreviewDialog(
             receipt.customBranchNote,
             modifier = Modifier.fillMaxWidth(),
             textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.bodyMedium
+            style = MaterialTheme.typography.bodySmall
           )
         }
         Text(
@@ -355,21 +354,22 @@ private fun ReceiptMetaRow(label: String, value: String, valueColor: Color = Mat
   ) {
     Text(
       label,
-      fontSize = 12.sp,
+      style = MaterialTheme.typography.bodySmall,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
       maxLines = 1,
-      modifier = Modifier.weight(0.42f)
+      overflow = TextOverflow.Ellipsis,
+      modifier = Modifier.weight(0.44f)
     )
     Spacer(Modifier.width(6.dp))
     Text(
       value,
-      fontSize = 12.sp,
+      style = MaterialTheme.typography.bodySmall,
       fontWeight = FontWeight.Medium,
       color = valueColor,
       textAlign = TextAlign.End,
       maxLines = 2,
       overflow = TextOverflow.Ellipsis,
-      modifier = Modifier.weight(0.58f)
+      modifier = Modifier.weight(0.56f)
     )
   }
 }

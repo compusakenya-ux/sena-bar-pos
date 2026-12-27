@@ -32,6 +32,7 @@ import com.senabar.pos.domain.repository.KitchenOrderTicket
 import com.senabar.pos.domain.usecase.DailySalesReport
 import com.senabar.pos.domain.usecase.ManagerAnalyticsReport
 import com.senabar.pos.domain.usecase.ShiftOperationsReport
+import com.senabar.pos.ui.theme.ThemePreferences
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -61,6 +62,10 @@ class SenaBarViewModel(application: Application) : AndroidViewModel(application)
   private val repo = app.repository
   private val reports = app.reportsEngine
   private val session = app.sessionManager
+  private val themePrefs = ThemePreferences(application)
+
+  val isDarkTheme: StateFlow<Boolean> = themePrefs.isDarkMode
+    .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
   val branch: StateFlow<BranchConfigEntity?> = repo.observeBranch()
     .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -132,6 +137,13 @@ class SenaBarViewModel(application: Application) : AndroidViewModel(application)
     viewModelScope.launch {
       repo.getBranch()
       _branchLoaded.value = true
+    }
+  }
+
+  fun toggleTheme() {
+    val next = !isDarkTheme.value
+    viewModelScope.launch {
+      themePrefs.setDarkMode(next)
     }
   }
 

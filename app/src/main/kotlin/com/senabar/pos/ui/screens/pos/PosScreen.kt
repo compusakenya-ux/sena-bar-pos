@@ -6,19 +6,22 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -58,7 +61,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.senabar.pos.core.security.AuthenticatedUser
 import com.senabar.pos.core.security.AuthorizationGuard
 import com.senabar.pos.core.security.Permission
@@ -70,19 +72,9 @@ import com.senabar.pos.data.local.entity.PaymentMethod
 import com.senabar.pos.data.local.entity.ProductEntity
 import com.senabar.pos.data.local.entity.ProductStation
 import com.senabar.pos.ui.CartItem
-import com.senabar.pos.ui.theme.BarStationTeal
-import com.senabar.pos.ui.theme.BarStationTealLight
-import com.senabar.pos.ui.theme.KitchenStationForest
-import com.senabar.pos.ui.theme.KitchenStationForestLight
-import com.senabar.pos.ui.theme.SenaGreenDeep
-import com.senabar.pos.ui.theme.SenaMintContainer
-import com.senabar.pos.ui.theme.StatusDanger
-import com.senabar.pos.ui.theme.StatusDangerLight
-import com.senabar.pos.ui.theme.StatusSuccess
-import com.senabar.pos.ui.theme.StatusSuccessLight
-import com.senabar.pos.ui.theme.StatusWarning
-import com.senabar.pos.ui.theme.StatusWarningLight
+import com.senabar.pos.ui.theme.SenaBarTheme
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PosScreen(
   user: AuthenticatedUser,
@@ -107,6 +99,7 @@ fun PosScreen(
     onError: (String) -> Unit
   ) -> Unit
 ) {
+  val semantic = SenaBarTheme.colors
   var searchQuery by remember { mutableStateOf("") }
   var selectedStation by remember { mutableStateOf("ALL") }
   var selectedCategory by remember { mutableStateOf("All") }
@@ -141,8 +134,12 @@ fun PosScreen(
     cart.count { it.product.station.equals(ProductStation.KITCHEN, ignoreCase = true) }
   }
 
-  Column(modifier = Modifier.fillMaxSize()) {
-    // Top Filter Console: Table/Tab Selector, Search, Station & Category Chips
+  Column(
+    modifier = Modifier
+      .fillMaxSize()
+      .background(MaterialTheme.colorScheme.background)
+  ) {
+    // Top Filter Console: Horizontally scrollable Table/Tab, Search, Station & Category Chips
     Column(
       modifier = Modifier
         .fillMaxWidth()
@@ -150,7 +147,6 @@ fun PosScreen(
         .padding(horizontal = 12.dp, vertical = 8.dp),
       verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-      // Table / Tab Selector Row
       Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -164,9 +160,8 @@ fun PosScreen(
         )
         Text(
           "Tab:",
-          style = MaterialTheme.typography.labelMedium,
+          style = MaterialTheme.typography.labelLarge,
           color = MaterialTheme.colorScheme.primary,
-          fontWeight = FontWeight.Bold,
           softWrap = false,
           maxLines = 1
         )
@@ -182,7 +177,7 @@ fun PosScreen(
                 selectedTable = tab
                 customTableName = ""
               },
-              label = { Text(tab, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false) }
+              label = { Text(tab, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false) }
             )
           }
           item {
@@ -192,7 +187,7 @@ fun PosScreen(
               label = {
                 Text(
                   if (customTableName.isNotBlank()) "Custom: $customTableName" else "+ Custom Tab",
-                  style = MaterialTheme.typography.labelSmall,
+                  style = MaterialTheme.typography.labelMedium,
                   maxLines = 1,
                   softWrap = false
                 )
@@ -202,13 +197,12 @@ fun PosScreen(
         }
       }
 
-      // Search Input
       OutlinedTextField(
         value = searchQuery,
         onValueChange = { searchQuery = it },
         placeholder = {
           Text(
-            "Search Tusker, White Cap, Mbuzi Choma, Tilapia...",
+            "Search Tusker, White Cap, Mbuzi Choma...",
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodyMedium
@@ -220,7 +214,7 @@ fun PosScreen(
         modifier = Modifier.fillMaxWidth()
       )
 
-      // Station Filter (All / Bar / Kitchen) — horizontally scrollable for narrow phones
+      // Station Filter Chips (scroll cleanly on narrow widths)
       LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
           FilterChip(
@@ -253,20 +247,22 @@ fun PosScreen(
           FilterChip(
             selected = selectedCategory == cat,
             onClick = { selectedCategory = cat },
-            label = { Text(cat, style = MaterialTheme.typography.labelSmall, maxLines = 1, softWrap = false) }
+            label = { Text(cat, style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false) }
           )
         }
       }
     }
 
-    // Menu Item List — Clean Vertical Hierarchy Designed for 360dp–412dp Mobile Screens
-    LazyColumn(
+    // 2-Column Adaptive Menu Grid (minSize = 156.dp -> 2 columns on 360dp-412dp phones, never 3)
+    LazyVerticalGrid(
+      columns = GridCells.Adaptive(minSize = 156.dp),
       modifier = Modifier.weight(1f),
       contentPadding = PaddingValues(12.dp),
+      horizontalArrangement = Arrangement.spacedBy(10.dp),
       verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
       if (filteredProducts.isEmpty()) {
-        item {
+        item(span = { GridItemSpan(maxLineSpan) }) {
           Box(
             modifier = Modifier
               .fillMaxWidth()
@@ -275,6 +271,7 @@ fun PosScreen(
           ) {
             Text(
               "No bar or restaurant items match your filter.",
+              style = MaterialTheme.typography.bodyMedium,
               color = MaterialTheme.colorScheme.onSurfaceVariant
             )
           }
@@ -291,10 +288,10 @@ fun PosScreen(
         Card(
           modifier = Modifier
             .fillMaxWidth()
-            .wrapContentHeight()
+            .heightIn(min = 172.dp)
             .clickable(enabled = !isOut) { onAddToCart(product, 1.0) },
           colors = CardDefaults.cardColors(
-            containerColor = if (isOut) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            containerColor = if (isOut) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
             else MaterialTheme.colorScheme.surface
           ),
           border = BorderStroke(
@@ -306,51 +303,40 @@ fun PosScreen(
           Column(
             modifier = Modifier
               .fillMaxWidth()
-              .padding(12.dp),
+              .padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
           ) {
-            // Row 1: Station Pill + Category (ellipsized) + Stock Status Pill
-            Row(
+            // Badges in FlowRow so they wrap gracefully at fontScale 1.3 instead of colliding
+            FlowRow(
               modifier = Modifier.fillMaxWidth(),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(6.dp)
+              horizontalArrangement = Arrangement.spacedBy(4.dp),
+              verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
               Surface(
-                color = if (isKitchen) KitchenStationForestLight else BarStationTealLight,
+                color = if (isKitchen) semantic.kitchenBg else semantic.barBg,
                 shape = RoundedCornerShape(6.dp)
               ) {
                 Text(
                   text = if (isKitchen) "KITCHEN" else "BAR",
-                  color = if (isKitchen) KitchenStationForest else BarStationTeal,
-                  fontSize = 10.sp,
-                  lineHeight = 12.sp,
+                  color = if (isKitchen) semantic.kitchenFg else semantic.barFg,
+                  style = MaterialTheme.typography.labelSmall,
                   fontWeight = FontWeight.Bold,
                   maxLines = 1,
                   softWrap = false,
                   modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                 )
               }
-              Text(
-                text = product.category,
-                fontSize = 11.sp,
-                lineHeight = 14.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-              )
               val (bg, fg, label) = when {
-                is86d -> Triple(StatusDangerLight, StatusDanger, "86'd")
-                product.stockQty <= 0.0 -> Triple(StatusDangerLight, StatusDanger, "Out")
-                isLow -> Triple(StatusWarningLight, StatusWarning, "Low: ${KesFormatter.formatQty(product.stockQty)}")
-                else -> Triple(StatusSuccessLight, StatusSuccess, "${KesFormatter.formatQty(product.stockQty)} left")
+                is86d -> Triple(semantic.dangerBg, semantic.dangerFg, "86'd")
+                product.stockQty <= 0.0 -> Triple(semantic.dangerBg, semantic.dangerFg, "Out")
+                isLow -> Triple(semantic.warningBg, semantic.warningFg, "Low: ${KesFormatter.formatQty(product.stockQty)}")
+                else -> Triple(semantic.successBg, semantic.successFg, "${KesFormatter.formatQty(product.stockQty)} left")
               }
               Surface(color = bg, shape = RoundedCornerShape(6.dp)) {
                 Text(
                   text = label,
                   color = fg,
-                  fontSize = 11.sp,
-                  lineHeight = 13.sp,
+                  style = MaterialTheme.typography.labelSmall,
                   fontWeight = FontWeight.SemiBold,
                   maxLines = 1,
                   softWrap = false,
@@ -359,99 +345,107 @@ fun PosScreen(
               }
             }
 
-            // Row 2: Full-width Item Title (never collides with stepper or badges)
+            // Item Title (maxLines = 2 + Ellipsis, full card width)
             Text(
               text = product.name,
-              fontSize = 14.sp,
-              lineHeight = 19.sp,
+              style = MaterialTheme.typography.titleSmall,
               fontWeight = FontWeight.Bold,
               color = MaterialTheme.colorScheme.onSurface,
               maxLines = 2,
-              overflow = TextOverflow.Ellipsis
+              minLines = 2,
+              overflow = TextOverflow.Ellipsis,
+              modifier = Modifier.fillMaxWidth()
             )
 
-            // Row 3: Unit & Serving Metadata on its own clean line
+            // Unit / serving info on its own line
             Text(
-              text = "${product.unit} • ${product.sku}",
-              fontSize = 11.sp,
-              lineHeight = 14.sp,
+              text = product.unit,
+              style = MaterialTheme.typography.labelSmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
               maxLines = 1,
-              overflow = TextOverflow.Ellipsis
+              overflow = TextOverflow.Ellipsis,
+              modifier = Modifier.fillMaxWidth()
             )
 
-            // Row 4: Price (left, single-line bold) + Compact Add/Stepper (right)
-            Row(
-              modifier = Modifier.fillMaxWidth(),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-              Text(
-                text = KesFormatter.formatCompact(product.sellingPriceKes),
-                fontSize = 14.sp,
-                lineHeight = 18.sp,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-              )
+            // Price cleanly on its own full-width line
+            Text(
+              text = KesFormatter.formatCompact(product.sellingPriceKes),
+              style = MaterialTheme.typography.titleMedium,
+              color = MaterialTheme.colorScheme.primary,
+              fontWeight = FontWeight.Bold,
+              maxLines = 1,
+              softWrap = false,
+              overflow = TextOverflow.Ellipsis,
+              modifier = Modifier.fillMaxWidth()
+            )
 
-              Spacer(Modifier.width(8.dp))
-
-              if (inCartQty > 0.0) {
-                Row(
-                  verticalAlignment = Alignment.CenterVertically,
-                  horizontalArrangement = Arrangement.spacedBy(6.dp)
+            // Bottom Full-Width Add Button or Quantity Stepper
+            if (inCartQty > 0.0) {
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+              ) {
+                Surface(
+                  shape = RoundedCornerShape(8.dp),
+                  color = MaterialTheme.colorScheme.surfaceVariant,
+                  modifier = Modifier
+                    .size(34.dp)
+                    .clickable { onAddToCart(product, -1.0) }
                 ) {
-                  Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier
-                      .size(34.dp)
-                      .clickable { onAddToCart(product, -1.0) }
-                  ) {
-                    Box(contentAlignment = Alignment.Center) {
-                      Icon(Icons.Default.Remove, contentDescription = "Decrease", modifier = Modifier.size(18.dp))
-                    }
-                  }
-                  Text(
-                    text = KesFormatter.formatQty(inCartQty),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    softWrap = false
-                  )
-                  Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier
-                      .size(34.dp)
-                      .clickable { onAddToCart(product, 1.0) }
-                  ) {
-                    Box(contentAlignment = Alignment.Center) {
-                      Icon(
-                        Icons.Default.Add,
-                        contentDescription = "Increase",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
-                      )
-                    }
+                  Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                      Icons.Default.Remove,
+                      contentDescription = "Decrease",
+                      tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                      modifier = Modifier.size(18.dp)
+                    )
                   }
                 }
-              } else {
-                Button(
-                  onClick = { onAddToCart(product, 1.0) },
-                  enabled = !isOut,
-                  contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                  shape = RoundedCornerShape(10.dp),
-                  modifier = Modifier.heightIn(min = 34.dp)
+                Text(
+                  text = KesFormatter.formatQty(inCartQty),
+                  style = MaterialTheme.typography.titleMedium,
+                  fontWeight = FontWeight.Bold,
+                  color = MaterialTheme.colorScheme.onSurface,
+                  maxLines = 1,
+                  softWrap = false
+                )
+                Surface(
+                  shape = RoundedCornerShape(8.dp),
+                  color = MaterialTheme.colorScheme.primaryContainer,
+                  modifier = Modifier
+                    .size(34.dp)
+                    .clickable { onAddToCart(product, 1.0) }
                 ) {
-                  Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                  Spacer(Modifier.width(4.dp))
-                  Text("Add", fontSize = 13.sp, maxLines = 1, softWrap = false)
+                  Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                      Icons.Default.Add,
+                      contentDescription = "Increase",
+                      tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                      modifier = Modifier.size(18.dp)
+                    )
+                  }
                 }
+              }
+            } else {
+              Button(
+                onClick = { onAddToCart(product, 1.0) },
+                enabled = !isOut,
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .heightIn(min = 36.dp)
+              ) {
+                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(
+                  text = if (isOut) "Unavailable" else "Add",
+                  style = MaterialTheme.typography.labelLarge,
+                  maxLines = 1,
+                  softWrap = false,
+                  overflow = TextOverflow.Ellipsis
+                )
               }
             }
           }
@@ -459,7 +453,7 @@ fun PosScreen(
       }
     }
 
-    // Docked Order Ticket Bar — Compact & Non-overlapping on 360dp phones
+    // Docked Order Ticket Bar
     if (cart.isNotEmpty()) {
       Surface(
         shadowElevation = 6.dp,
@@ -469,6 +463,7 @@ fun PosScreen(
         Row(
           modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 58.dp)
             .padding(horizontal = 10.dp, vertical = 10.dp),
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -477,22 +472,20 @@ fun PosScreen(
             onClick = onClearCart,
             modifier = Modifier.size(36.dp)
           ) {
-            Icon(Icons.Default.DeleteOutline, contentDescription = "Clear Ticket", tint = StatusDanger)
+            Icon(Icons.Default.DeleteOutline, contentDescription = "Clear Ticket", tint = semantic.dangerFg)
           }
           Column(modifier = Modifier.weight(1f)) {
             Text(
               text = "$activeTableLabel • ${KesFormatter.formatQty(cartCount)} items" +
                 if (kitchenItemCount > 0) " • KOT" else "",
-              fontSize = 11.sp,
-              lineHeight = 14.sp,
+              style = MaterialTheme.typography.labelSmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
               maxLines = 1,
               overflow = TextOverflow.Ellipsis
             )
             Text(
               text = KesFormatter.format(cartSubtotal),
-              fontSize = 16.sp,
-              lineHeight = 20.sp,
+              style = MaterialTheme.typography.titleLarge,
               color = MaterialTheme.colorScheme.primary,
               fontWeight = FontWeight.Bold,
               maxLines = 1,
@@ -503,11 +496,18 @@ fun PosScreen(
           Button(
             onClick = { showCheckoutDialog = true },
             shape = RoundedCornerShape(12.dp),
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.heightIn(min = 42.dp)
           ) {
             Icon(Icons.Default.ShoppingCart, contentDescription = null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
-            Text("Send & Pay", fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+            Text(
+              "Send & Pay",
+              style = MaterialTheme.typography.labelLarge,
+              fontWeight = FontWeight.Bold,
+              maxLines = 1,
+              softWrap = false
+            )
           }
         }
       }
@@ -587,6 +587,7 @@ private fun OrderCheckoutDialog(
     discountOverrideReason: String
   ) -> Unit
 ) {
+  val semantic = SenaBarTheme.colors
   val canDirectDiscount = AuthorizationGuard.hasPermission(user, Permission.APPLY_DISCOUNT)
   val needsDiscountOverride = AuthorizationGuard.requiresOverrideFor(user, Permission.APPLY_DISCOUNT)
   val hasKitchenItems = cart.any { it.product.station.equals(ProductStation.KITCHEN, ignoreCase = true) }
@@ -612,7 +613,7 @@ private fun OrderCheckoutDialog(
   AlertDialog(
     onDismissRequest = onDismiss,
     title = {
-      Column {
+      Column(modifier = Modifier.fillMaxWidth()) {
         Text(
           "Order Ticket — $tableOrTab",
           style = MaterialTheme.typography.titleMedium,
@@ -639,14 +640,14 @@ private fun OrderCheckoutDialog(
       ) {
         if (hasKitchenItems) {
           Surface(
-            color = SenaMintContainer,
+            color = MaterialTheme.colorScheme.primaryContainer,
             shape = RoundedCornerShape(8.dp),
             modifier = Modifier.fillMaxWidth()
           ) {
             Text(
               "Food items in this order will automatically route to the Kitchen Display (KDS).",
-              style = MaterialTheme.typography.labelSmall,
-              color = SenaGreenDeep,
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onPrimaryContainer,
               fontWeight = FontWeight.SemiBold,
               modifier = Modifier.padding(8.dp)
             )
@@ -681,7 +682,7 @@ private fun OrderCheckoutDialog(
         OutlinedTextField(
           value = orderNotes,
           onValueChange = { orderNotes = it },
-          label = { Text("Order / Kitchen Notes") },
+          label = { Text("Order / Kitchen Notes", maxLines = 1, overflow = TextOverflow.Ellipsis) },
           placeholder = { Text("e.g. Well done, extra kachumbari, ice cold") },
           modifier = Modifier.fillMaxWidth()
         )
@@ -709,7 +710,8 @@ private fun OrderCheckoutDialog(
           OutlinedTextField(
             value = paymentRef,
             onValueChange = { paymentRef = it.uppercase() },
-            label = { Text("M-Pesa Code (e.g. SJL8K2...)") },
+            label = { Text("M-Pesa Code", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            placeholder = { Text("e.g. SJL8K2...") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
           )
@@ -717,7 +719,7 @@ private fun OrderCheckoutDialog(
           OutlinedTextField(
             value = paymentRef,
             onValueChange = { paymentRef = it },
-            label = { Text("PDQ / Card Auth Ref") },
+            label = { Text("PDQ / Card Auth Ref", maxLines = 1, overflow = TextOverflow.Ellipsis) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
           )
@@ -725,8 +727,8 @@ private fun OrderCheckoutDialog(
           OutlinedTextField(
             value = splitDetails,
             onValueChange = { splitDetails = it },
-            label = { Text("Split Breakdown *") },
-            placeholder = { Text("e.g. Cash 1000 + M-Pesa 1500 (SJL8...)") },
+            label = { Text("Split Breakdown *", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            placeholder = { Text("e.g. Cash 1000 + M-Pesa 1500") },
             modifier = Modifier.fillMaxWidth()
           )
         }
@@ -735,7 +737,7 @@ private fun OrderCheckoutDialog(
           OutlinedTextField(
             value = amountPaidInput,
             onValueChange = { amountPaidInput = it },
-            label = { Text("Cash Received (KES) — optional") },
+            label = { Text("Cash Received (KES)", maxLines = 1, overflow = TextOverflow.Ellipsis) },
             placeholder = { Text(KesFormatter.formatCompact(totalDue)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true,
@@ -744,37 +746,39 @@ private fun OrderCheckoutDialog(
           if (changeKes > 0.0) {
             Text(
               "Change to give guest: ${KesFormatter.format(changeKes)}",
-              style = MaterialTheme.typography.titleMedium,
-              color = StatusSuccess,
+              style = MaterialTheme.typography.titleSmall,
+              color = semantic.successFg,
               fontWeight = FontWeight.Bold
             )
           }
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          OutlinedTextField(
-            value = customerName,
-            onValueChange = { customerName = it },
-            label = { Text("Guest Name", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            singleLine = true,
-            modifier = Modifier.weight(1f)
-          )
-          OutlinedTextField(
-            value = customerPhone,
-            onValueChange = { customerPhone = it },
-            label = { Text("Phone", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-            singleLine = true,
-            modifier = Modifier.weight(1f)
-          )
-        }
+        OutlinedTextField(
+          value = customerName,
+          onValueChange = { customerName = it },
+          label = { Text("Guest Name (Optional)", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+          singleLine = true,
+          modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+          value = customerPhone,
+          onValueChange = { customerPhone = it },
+          label = { Text("Guest Phone (Optional)", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+          singleLine = true,
+          modifier = Modifier.fillMaxWidth()
+        )
 
         if (canDirectDiscount || needsDiscountOverride) {
           OutlinedTextField(
             value = discountInput,
             onValueChange = { discountInput = it; errorText = null },
             label = {
-              Text(if (needsDiscountOverride) "Discount (KES — needs Supervisor PIN)" else "Discount (KES)")
+              Text(
+                if (needsDiscountOverride) "Discount (KES — needs PIN)" else "Discount (KES)",
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+              )
             },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true,
@@ -784,7 +788,7 @@ private fun OrderCheckoutDialog(
             OutlinedTextField(
               value = overridePin,
               onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) overridePin = it },
-              label = { Text("Supervisor / Manager Override PIN *") },
+              label = { Text("Supervisor / Manager PIN *", maxLines = 1, overflow = TextOverflow.Ellipsis) },
               visualTransformation = PasswordVisualTransformation(),
               keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
               singleLine = true,
@@ -795,7 +799,7 @@ private fun OrderCheckoutDialog(
 
         val displayErr = errorText ?: serverError
         if (!displayErr.isNullOrBlank()) {
-          Text(displayErr, color = StatusDanger, style = MaterialTheme.typography.bodyMedium)
+          Text(displayErr, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
         }
       }
     },
@@ -828,7 +832,11 @@ private fun OrderCheckoutDialog(
           )
         }
       }) {
-        Text(if (hasKitchenItems) "Send KOT & Print" else "Confirm & Print", maxLines = 1, softWrap = false)
+        Text(
+          if (hasKitchenItems) "Send KOT & Print" else "Confirm & Print",
+          maxLines = 1,
+          softWrap = false
+        )
       }
     },
     dismissButton = {

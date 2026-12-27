@@ -4,16 +4,17 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -51,7 +52,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.senabar.pos.core.security.AuthenticatedUser
 import com.senabar.pos.core.security.AuthorizationGuard
 import com.senabar.pos.core.security.Permission
@@ -61,22 +61,10 @@ import com.senabar.pos.data.local.entity.KitchenStatus
 import com.senabar.pos.data.local.entity.ProductEntity
 import com.senabar.pos.data.local.entity.ProductStation
 import com.senabar.pos.domain.repository.KitchenOrderTicket
-import com.senabar.pos.ui.theme.KitchenStationForest
-import com.senabar.pos.ui.theme.KitchenStationForestLight
-import com.senabar.pos.ui.theme.SenaGreenDeep
-import com.senabar.pos.ui.theme.SenaGreenPrimary
-import com.senabar.pos.ui.theme.SenaMintContainer
-import com.senabar.pos.ui.theme.SenaSurfaceVariant
-import com.senabar.pos.ui.theme.StatusDanger
-import com.senabar.pos.ui.theme.StatusDangerLight
-import com.senabar.pos.ui.theme.StatusInfo
-import com.senabar.pos.ui.theme.StatusInfoLight
-import com.senabar.pos.ui.theme.StatusSuccess
-import com.senabar.pos.ui.theme.StatusSuccessLight
-import com.senabar.pos.ui.theme.StatusWarning
-import com.senabar.pos.ui.theme.StatusWarningLight
+import com.senabar.pos.ui.theme.SenaBarTheme
 import kotlinx.coroutines.delay
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun KitchenDisplayScreen(
   user: AuthenticatedUser,
@@ -85,6 +73,7 @@ fun KitchenDisplayScreen(
   onUpdateTicketStatus: (saleId: String, newStatus: String) -> Unit,
   onToggleItemAvailability: (productId: String, isAvailable: Boolean, reason: String) -> Unit
 ) {
+  val semantic = SenaBarTheme.colors
   // STRICT RULE: ONLY CHEF_KITCHEN can execute "In Process Cooking" / "Approval for Pick Up"
   val canUpdateStatus =
     user.role == UserRole.CHEF_KITCHEN && AuthorizationGuard.hasPermission(user, Permission.UPDATE_KITCHEN_STATUS)
@@ -93,7 +82,6 @@ fun KitchenDisplayScreen(
   var selectedSection by remember(canToggle86) { mutableIntStateOf(0) }
   var statusFilter by remember { mutableStateOf("ACTIVE") }
 
-  // Live ticker every 30s so elapsed kitchen minutes stay fresh
   var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
   LaunchedEffect(Unit) {
     while (true) {
@@ -118,7 +106,11 @@ fun KitchenDisplayScreen(
       .sortedWith(compareBy<ProductEntity> { it.isAvailable }.thenBy { it.category }.thenBy { it.name })
   }
 
-  Column(modifier = Modifier.fillMaxSize()) {
+  Column(
+    modifier = Modifier
+      .fillMaxSize()
+      .background(MaterialTheme.colorScheme.background)
+  ) {
     if (canToggle86) {
       PrimaryTabRow(selectedTabIndex = selectedSection) {
         Tab(
@@ -126,7 +118,7 @@ fun KitchenDisplayScreen(
           onClick = { selectedSection = 0 },
           text = {
             Text(
-              "Order Queue (${pendingCount + preparingCount + readyCount})",
+              "Queue (${pendingCount + preparingCount + readyCount})",
               maxLines = 1,
               overflow = TextOverflow.Ellipsis
             )
@@ -148,21 +140,22 @@ fun KitchenDisplayScreen(
     }
 
     if (!canToggle86 || selectedSection == 0) {
-      // Read-only banner for Manager, Supervisor, and Waiter (ONLY Chef/Kitchen can update status)
       if (!canUpdateStatus) {
         Surface(
-          color = if (readyCount > 0) StatusSuccessLight else SenaMintContainer,
+          color = if (readyCount > 0) semantic.successBg else MaterialTheme.colorScheme.primaryContainer,
           modifier = Modifier.fillMaxWidth()
         ) {
           Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
           ) {
             Icon(
               if (readyCount > 0) Icons.Default.NotificationsActive else Icons.Default.Lock,
               contentDescription = null,
-              tint = if (readyCount > 0) StatusSuccess else SenaGreenDeep,
+              tint = if (readyCount > 0) semantic.successFg else MaterialTheme.colorScheme.onPrimaryContainer,
               modifier = Modifier.size(20.dp)
             )
             Column(modifier = Modifier.weight(1f)) {
@@ -172,15 +165,13 @@ fun KitchenDisplayScreen(
                 } else {
                   "Kitchen Queue (Read-Only View)"
                 },
-                fontSize = 13.sp,
-                lineHeight = 17.sp,
-                color = if (readyCount > 0) StatusSuccess else SenaGreenDeep,
+                style = MaterialTheme.typography.titleSmall,
+                color = if (readyCount > 0) semantic.successFg else MaterialTheme.colorScheme.onPrimaryContainer,
                 fontWeight = FontWeight.Bold
               )
               Text(
                 text = "Read-Only: Log in with Chef / Kitchen credentials to update Cooking or Pick-Up Approval status.",
-                fontSize = 11.sp,
-                lineHeight = 14.sp,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
               )
             }
@@ -188,13 +179,11 @@ fun KitchenDisplayScreen(
         }
       }
 
-      // Status Filter Strip
       Column(
         modifier = Modifier
           .fillMaxWidth()
           .background(MaterialTheme.colorScheme.surface)
-          .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+          .padding(horizontal = 12.dp, vertical = 8.dp)
       ) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
           item {
@@ -281,7 +270,6 @@ fun KitchenDisplayScreen(
         }
       }
     } else {
-      // Menu 86 / Availability Section
       LazyColumn(
         modifier = Modifier.weight(1f),
         contentPadding = PaddingValues(12.dp),
@@ -289,14 +277,14 @@ fun KitchenDisplayScreen(
       ) {
         item {
           Surface(
-            color = SenaMintContainer,
+            color = MaterialTheme.colorScheme.primaryContainer,
             shape = RoundedCornerShape(10.dp),
             modifier = Modifier.fillMaxWidth()
           ) {
             Text(
               "Toggle any dish OFF to immediately 86 (Out of Stock) it across all POS screens. Every change is logged to the Audit Trail.",
-              style = MaterialTheme.typography.labelSmall,
-              color = SenaGreenDeep,
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onPrimaryContainer,
               modifier = Modifier.padding(10.dp)
             )
           }
@@ -306,11 +294,11 @@ fun KitchenDisplayScreen(
           Card(
             modifier = Modifier
               .fillMaxWidth()
-              .wrapContentHeight(),
+              .heightIn(min = 68.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             border = BorderStroke(
               1.dp,
-              if (!item.isAvailable) StatusDanger.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outline
+              if (!item.isAvailable) semantic.dangerFg.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outline
             ),
             shape = RoundedCornerShape(12.dp)
           ) {
@@ -321,37 +309,36 @@ fun KitchenDisplayScreen(
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-              Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+              Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                   item.name,
-                  fontSize = 14.sp,
-                  lineHeight = 19.sp,
+                  style = MaterialTheme.typography.titleSmall,
                   fontWeight = FontWeight.Bold,
                   maxLines = 2,
                   overflow = TextOverflow.Ellipsis
                 )
                 Text(
                   "${item.category} • ${item.unit} • Stock: ${KesFormatter.formatQty(item.stockQty)}",
-                  fontSize = 11.sp,
-                  lineHeight = 14.sp,
+                  style = MaterialTheme.typography.bodySmall,
                   color = MaterialTheme.colorScheme.onSurfaceVariant,
                   maxLines = 1,
                   overflow = TextOverflow.Ellipsis
                 )
-                Surface(
-                  color = if (item.isAvailable) StatusSuccessLight else StatusDangerLight,
-                  shape = RoundedCornerShape(6.dp)
-                ) {
-                  Text(
-                    text = if (item.isAvailable) "AVAILABLE ON MENU" else "86'd / OUT OF STOCK",
-                    color = if (item.isAvailable) StatusSuccess else StatusDanger,
-                    fontSize = 10.sp,
-                    lineHeight = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                  )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                  Surface(
+                    color = if (item.isAvailable) semantic.successBg else semantic.dangerBg,
+                    shape = RoundedCornerShape(6.dp)
+                  ) {
+                    Text(
+                      text = if (item.isAvailable) "AVAILABLE ON MENU" else "86'd / OUT OF STOCK",
+                      color = if (item.isAvailable) semantic.successFg else semantic.dangerFg,
+                      style = MaterialTheme.typography.labelSmall,
+                      fontWeight = FontWeight.Bold,
+                      maxLines = 1,
+                      softWrap = false,
+                      modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
+                  }
                 }
               }
               Switch(
@@ -369,6 +356,7 @@ fun KitchenDisplayScreen(
   }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun KitchenTicketCard(
   ticket: KitchenOrderTicket,
@@ -376,13 +364,18 @@ private fun KitchenTicketCard(
   canUpdateStatus: Boolean,
   onAdvanceStatus: (String) -> Unit
 ) {
+  val semantic = SenaBarTheme.colors
   val sale = ticket.sale
   val status = sale.kitchenStatus
   val (badgeBg, badgeFg, borderColor) = when (status) {
-    KitchenStatus.PENDING -> Triple(StatusWarningLight, StatusWarning, StatusWarning)
-    KitchenStatus.PREPARING -> Triple(StatusInfoLight, StatusInfo, StatusInfo)
-    KitchenStatus.READY -> Triple(StatusSuccessLight, StatusSuccess, StatusSuccess)
-    else -> Triple(SenaSurfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.outline)
+    KitchenStatus.PENDING -> Triple(semantic.warningBg, semantic.warningFg, semantic.warningFg)
+    KitchenStatus.PREPARING -> Triple(semantic.infoBg, semantic.infoFg, semantic.infoFg)
+    KitchenStatus.READY -> Triple(semantic.successBg, semantic.successFg, semantic.successFg)
+    else -> Triple(
+      MaterialTheme.colorScheme.surfaceVariant,
+      MaterialTheme.colorScheme.onSurfaceVariant,
+      MaterialTheme.colorScheme.outline
+    )
   }
 
   val statusBadgeLabel = when (status) {
@@ -402,18 +395,17 @@ private fun KitchenTicketCard(
   }
 
   Card(
-    modifier = Modifier
-      .fillMaxWidth()
-      .wrapContentHeight(),
+    modifier = Modifier.fillMaxWidth(),
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     border = BorderStroke(1.5.dp, borderColor.copy(alpha = 0.65f)),
     shape = RoundedCornerShape(14.dp)
   ) {
     Column(
-      modifier = Modifier.padding(12.dp),
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(12.dp),
       verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-      // Top row: Table/Waiter (weight 1f) + Elapsed time on right
       Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -422,8 +414,7 @@ private fun KitchenTicketCard(
         Column(modifier = Modifier.weight(1f)) {
           Text(
             sale.tableOrTab.ifBlank { "Bar Counter" },
-            fontSize = 15.sp,
-            lineHeight = 20.sp,
+            style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary,
             maxLines = 1,
@@ -431,8 +422,7 @@ private fun KitchenTicketCard(
           )
           Text(
             "${sale.receiptNo} • ${sale.waiterName}",
-            fontSize = 11.sp,
-            lineHeight = 14.sp,
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -443,13 +433,13 @@ private fun KitchenTicketCard(
           Icon(
             Icons.Default.Schedule,
             contentDescription = null,
-            modifier = Modifier.size(13.dp),
+            modifier = Modifier.size(14.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant
           )
           Spacer(Modifier.width(3.dp))
           Text(
             KesFormatter.formatElapsedMinutes(sale.createdAt, nowMillis),
-            fontSize = 11.sp,
+            style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             softWrap = false
@@ -457,34 +447,33 @@ private fun KitchenTicketCard(
         }
       }
 
-      // Dedicated Status Badge row so long hospitality status never collides with table name
-      Surface(color = badgeBg, shape = RoundedCornerShape(8.dp)) {
-        Text(
-          text = statusBadgeLabel,
-          color = badgeFg,
-          fontSize = 11.sp,
-          lineHeight = 14.sp,
-          fontWeight = FontWeight.Bold,
-          maxLines = 1,
-          softWrap = false,
-          modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-        )
+      FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Surface(color = badgeBg, shape = RoundedCornerShape(8.dp)) {
+          Text(
+            text = statusBadgeLabel,
+            color = badgeFg,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+          )
+        }
       }
 
       HorizontalDivider()
 
-      // Kitchen Food Items
       ticket.kitchenItems.forEach { item ->
         Row(
           modifier = Modifier.fillMaxWidth(),
           verticalAlignment = Alignment.Top,
           horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-          Surface(color = KitchenStationForestLight, shape = RoundedCornerShape(6.dp)) {
+          Surface(color = semantic.kitchenBg, shape = RoundedCornerShape(6.dp)) {
             Text(
               "${KesFormatter.formatQty(item.quantity)}x",
-              color = KitchenStationForest,
-              fontSize = 13.sp,
+              color = semantic.kitchenFg,
+              style = MaterialTheme.typography.labelLarge,
               fontWeight = FontWeight.Bold,
               maxLines = 1,
               softWrap = false,
@@ -494,16 +483,14 @@ private fun KitchenTicketCard(
           Column(modifier = Modifier.weight(1f)) {
             Text(
               item.productName,
-              fontSize = 14.sp,
-              lineHeight = 18.sp,
+              style = MaterialTheme.typography.titleSmall,
               fontWeight = FontWeight.SemiBold,
               maxLines = 2,
               overflow = TextOverflow.Ellipsis
             )
             Text(
               item.unit,
-              fontSize = 11.sp,
-              lineHeight = 14.sp,
+              style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
               maxLines = 1,
               overflow = TextOverflow.Ellipsis
@@ -514,33 +501,37 @@ private fun KitchenTicketCard(
 
       if (sale.orderNotes.isNotBlank()) {
         Surface(
-          color = StatusWarningLight,
+          color = semantic.warningBg,
           shape = RoundedCornerShape(8.dp),
           modifier = Modifier.fillMaxWidth()
         ) {
           Text(
             text = "CHEF NOTE: ${sale.orderNotes}",
-            color = StatusWarning,
-            fontSize = 12.sp,
-            lineHeight = 16.sp,
+            color = semantic.warningFg,
+            style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(8.dp)
           )
         }
       }
 
-      // Chef/Kitchen-ONLY Action Button
       if (canUpdateStatus && nextStatus != null && nextActionLabel != null) {
-        val btnColor = when (nextStatus) {
-          KitchenStatus.PREPARING -> StatusInfo
-          KitchenStatus.READY -> StatusSuccess
-          else -> SenaGreenPrimary
+        val btnBg = when (nextStatus) {
+          KitchenStatus.PREPARING -> MaterialTheme.colorScheme.secondary
+          KitchenStatus.READY -> MaterialTheme.colorScheme.primary
+          else -> MaterialTheme.colorScheme.primary
+        }
+        val btnFg = when (nextStatus) {
+          KitchenStatus.PREPARING -> MaterialTheme.colorScheme.onSecondary
+          else -> MaterialTheme.colorScheme.onPrimary
         }
         Button(
           onClick = { onAdvanceStatus(nextStatus) },
-          colors = ButtonDefaults.buttonColors(containerColor = btnColor),
+          colors = ButtonDefaults.buttonColors(containerColor = btnBg, contentColor = btnFg),
           shape = RoundedCornerShape(10.dp),
-          modifier = Modifier.fillMaxWidth()
+          modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 44.dp)
         ) {
           Icon(
             if (nextStatus == KitchenStatus.PREPARING) Icons.Default.LocalFireDepartment else Icons.Default.CheckCircle,
@@ -548,7 +539,13 @@ private fun KitchenTicketCard(
             modifier = Modifier.size(18.dp)
           )
           Spacer(Modifier.width(6.dp))
-          Text(nextActionLabel, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+          Text(
+            nextActionLabel,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+          )
         }
       }
     }

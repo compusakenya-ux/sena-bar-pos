@@ -13,9 +13,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -48,6 +50,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.senabar.pos.R
 import com.senabar.pos.core.security.LockoutState
@@ -55,15 +58,8 @@ import com.senabar.pos.core.security.UserRole
 import com.senabar.pos.core.util.ReceiptFormatter
 import com.senabar.pos.data.local.entity.BranchConfigEntity
 import com.senabar.pos.data.local.entity.UserEntity
-import com.senabar.pos.ui.theme.BarStationTeal
-import com.senabar.pos.ui.theme.BarStationTealLight
-import com.senabar.pos.ui.theme.SenaGreenDeep
-import com.senabar.pos.ui.theme.SenaGreenPrimary
-import com.senabar.pos.ui.theme.SenaMintContainer
-import com.senabar.pos.ui.theme.StatusDanger
-import com.senabar.pos.ui.theme.StatusDangerLight
-import com.senabar.pos.ui.theme.StatusWarning
-import com.senabar.pos.ui.theme.StatusWarningLight
+import com.senabar.pos.ui.theme.SenaBarTheme
+import com.senabar.pos.ui.theme.SenaSemanticColors
 import kotlinx.coroutines.delay
 
 @Composable
@@ -73,6 +69,7 @@ fun PinLoginScreen(
   lockoutState: LockoutState,
   onLogin: (userId: String, pin: String, onResult: (Boolean, String?) -> Unit) -> Unit
 ) {
+  val semantic = SenaBarTheme.colors
   var selectedRoleFilter by remember { mutableStateOf<UserRole?>(null) }
   val visibleUsers = remember(users, selectedRoleFilter) {
     if (selectedRoleFilter == null) users
@@ -106,47 +103,53 @@ fun PinLoginScreen(
       .fillMaxSize()
       .background(MaterialTheme.colorScheme.background)
       .verticalScroll(rememberScrollState())
-      .padding(20.dp),
+      .padding(horizontal = 16.dp, vertical = 14.dp),
     horizontalAlignment = Alignment.CenterHorizontally,
-    verticalArrangement = Arrangement.spacedBy(14.dp)
+    verticalArrangement = Arrangement.spacedBy(12.dp)
   ) {
-    // Crisp Green Branded Header Banner
+    // Theme-aware Venue Header Banner
     Surface(
-      color = SenaGreenPrimary,
-      shape = RoundedCornerShape(18.dp),
+      color = MaterialTheme.colorScheme.primaryContainer,
+      shape = RoundedCornerShape(16.dp),
+      border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
       modifier = Modifier.fillMaxWidth()
     ) {
       Row(
         modifier = Modifier
           .fillMaxWidth()
-          .padding(16.dp),
+          .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically
       ) {
         Image(
           painter = painterResource(id = R.drawable.brand_logo),
           contentDescription = "SENA-BAR Logo",
           modifier = Modifier
-            .size(56.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .size(52.dp)
+            .clip(RoundedCornerShape(12.dp))
         )
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
           Text(
             text = "SENA-BAR v1.2",
-            style = MaterialTheme.typography.labelLarge,
-            color = SenaMintContainer,
-            fontWeight = FontWeight.Bold
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
           )
           Text(
             text = branch.businessName,
             style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onPrimary,
-            fontWeight = FontWeight.Bold
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
           )
           Text(
             text = "${branch.branchName} • ${branch.businessType}",
-            style = MaterialTheme.typography.labelSmall,
-            color = SenaMintContainer
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
           )
         }
       }
@@ -154,6 +157,7 @@ fun PinLoginScreen(
 
     // Quick Role Filter Chips (4 Roles)
     LazyRow(
+      modifier = Modifier.fillMaxWidth(),
       horizontalArrangement = Arrangement.spacedBy(6.dp),
       contentPadding = PaddingValues(horizontal = 2.dp)
     ) {
@@ -161,7 +165,7 @@ fun PinLoginScreen(
         FilterChip(
           selected = selectedRoleFilter == null,
           onClick = { selectedRoleFilter = null },
-          label = { Text("All Staff (${users.size})") }
+          label = { Text("All (${users.size})", maxLines = 1, softWrap = false) }
         )
       }
       items(UserRole.entries) { role ->
@@ -170,29 +174,37 @@ fun PinLoginScreen(
           FilterChip(
             selected = selectedRoleFilter == role,
             onClick = { selectedRoleFilter = if (selectedRoleFilter == role) null else role },
-            label = { Text("${role.displayName} ($count)") }
+            label = { Text("${role.displayName} ($count)", maxLines = 1, softWrap = false) }
           )
         }
       }
     }
 
-    Text("Select Staff Account", style = MaterialTheme.typography.titleMedium)
+    Text(
+      "Select Staff Account",
+      style = MaterialTheme.typography.titleMedium,
+      color = MaterialTheme.colorScheme.onBackground,
+      modifier = Modifier.fillMaxWidth()
+    )
 
     LazyRow(
+      modifier = Modifier.fillMaxWidth(),
       horizontalArrangement = Arrangement.spacedBy(10.dp),
-      contentPadding = PaddingValues(horizontal = 4.dp)
+      contentPadding = PaddingValues(horizontal = 2.dp)
     ) {
       items(visibleUsers, key = { it.id }) { user ->
         val selected = user.id == selectedUserId
         val role = UserRole.fromString(user.role)
-        val (badgeBg, badgeFg) = roleBadgeColors(role)
+        val (badgeBg, badgeFg) = roleBadgeColors(role, semantic)
 
         Card(
-          modifier = Modifier.clickable {
-            selectedUserId = user.id
-            pin = ""
-            errorText = null
-          },
+          modifier = Modifier
+            .widthIn(min = 128.dp, max = 188.dp)
+            .clickable {
+              selectedUserId = user.id
+              pin = ""
+              errorText = null
+            },
           colors = CardDefaults.cardColors(
             containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
           ),
@@ -203,14 +215,19 @@ fun PinLoginScreen(
           shape = RoundedCornerShape(14.dp)
         ) {
           Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(horizontal = 12.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp)
           ) {
             Text(
               user.fullName,
-              style = MaterialTheme.typography.titleMedium,
-              fontWeight = FontWeight.Bold
+              style = MaterialTheme.typography.titleSmall,
+              fontWeight = FontWeight.Bold,
+              color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis
             )
             Surface(color = badgeBg, shape = RoundedCornerShape(6.dp)) {
               Text(
@@ -218,7 +235,9 @@ fun PinLoginScreen(
                 style = MaterialTheme.typography.labelSmall,
                 color = badgeFg,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
               )
             }
           }
@@ -228,24 +247,25 @@ fun PinLoginScreen(
 
     if (isLocked) {
       Surface(
-        color = StatusDangerLight,
+        color = semantic.dangerBg,
         shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, StatusDanger),
+        border = BorderStroke(1.dp, semantic.dangerFg),
         modifier = Modifier.fillMaxWidth()
       ) {
         Row(
-          modifier = Modifier.padding(12.dp),
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(12.dp),
           verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.Center
+          horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-          Icon(Icons.Default.LockClock, contentDescription = null, tint = StatusDanger)
-          Spacer(Modifier.width(8.dp))
+          Icon(Icons.Default.LockClock, contentDescription = null, tint = semantic.dangerFg)
           Text(
             text = "Terminal locked due to failed PIN attempts. Retry in ${remainingSeconds}s.",
-            color = StatusDanger,
+            color = semantic.dangerFg,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center
+            modifier = Modifier.weight(1f)
           )
         }
       }
@@ -261,7 +281,7 @@ fun PinLoginScreen(
         val filled = idx < pin.length
         Box(
           modifier = Modifier
-            .size(16.dp)
+            .size(15.dp)
             .clip(CircleShape)
             .background(
               if (filled) MaterialTheme.colorScheme.primary
@@ -276,18 +296,19 @@ fun PinLoginScreen(
         errorText!!,
         color = MaterialTheme.colorScheme.error,
         style = MaterialTheme.typography.bodyMedium,
-        textAlign = TextAlign.Center
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth()
       )
     }
 
-    // Large counter-friendly numeric keypad
+    // Counter-friendly numeric keypad (heightIn avoids text clipping at fontScale 1.3)
     val rows = listOf(
       listOf("1", "2", "3"),
       listOf("4", "5", "6"),
       listOf("7", "8", "9")
     )
     Column(
-      modifier = Modifier.fillMaxWidth(0.85f),
+      modifier = Modifier.fillMaxWidth(0.88f),
       verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
       rows.forEach { row ->
@@ -299,7 +320,7 @@ fun PinLoginScreen(
             Surface(
               modifier = Modifier
                 .weight(1f)
-                .height(58.dp)
+                .heightIn(min = 54.dp)
                 .clickable(enabled = !isLocked) {
                   if (pin.length < 6) {
                     pin += digit
@@ -310,8 +331,15 @@ fun PinLoginScreen(
               color = MaterialTheme.colorScheme.surface,
               border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
             ) {
-              Box(contentAlignment = Alignment.Center) {
-                Text(digit, style = MaterialTheme.typography.headlineSmall)
+              Box(
+                modifier = Modifier.padding(vertical = 10.dp),
+                contentAlignment = Alignment.Center
+              ) {
+                Text(
+                  digit,
+                  style = MaterialTheme.typography.headlineSmall,
+                  color = MaterialTheme.colorScheme.onSurface
+                )
               }
             }
           }
@@ -327,7 +355,7 @@ fun PinLoginScreen(
           enabled = !isLocked,
           modifier = Modifier
             .weight(1f)
-            .height(58.dp),
+            .heightIn(min = 54.dp),
           shape = RoundedCornerShape(14.dp)
         ) {
           Icon(Icons.AutoMirrored.Filled.Backspace, contentDescription = "Backspace")
@@ -335,7 +363,7 @@ fun PinLoginScreen(
         Surface(
           modifier = Modifier
             .weight(1f)
-            .height(58.dp)
+            .heightIn(min = 54.dp)
             .clickable(enabled = !isLocked) {
               if (pin.length < 6) {
                 pin += "0"
@@ -346,8 +374,15 @@ fun PinLoginScreen(
           color = MaterialTheme.colorScheme.surface,
           border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
         ) {
-          Box(contentAlignment = Alignment.Center) {
-            Text("0", style = MaterialTheme.typography.headlineSmall)
+          Box(
+            modifier = Modifier.padding(vertical = 10.dp),
+            contentAlignment = Alignment.Center
+          ) {
+            Text(
+              "0",
+              style = MaterialTheme.typography.headlineSmall,
+              color = MaterialTheme.colorScheme.onSurface
+            )
           }
         }
         Button(
@@ -368,7 +403,7 @@ fun PinLoginScreen(
           enabled = !isLocked,
           modifier = Modifier
             .weight(1f)
-            .height(58.dp),
+            .heightIn(min = 54.dp),
           shape = RoundedCornerShape(14.dp)
         ) {
           Icon(Icons.Default.Check, contentDescription = "Sign In")
@@ -378,16 +413,18 @@ fun PinLoginScreen(
 
     Spacer(Modifier.height(4.dp))
     Text(
-      ReceiptFormatter.APP_BRAND_FOOTER,
+      ReceiptFormatter.MANDATORY_RECEIPT_FOOTER,
       style = MaterialTheme.typography.labelSmall,
-      color = MaterialTheme.colorScheme.onSurfaceVariant
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      textAlign = TextAlign.Center,
+      modifier = Modifier.fillMaxWidth()
     )
   }
 }
 
-private fun roleBadgeColors(role: UserRole) = when (role) {
-  UserRole.MANAGER -> SenaMintContainer to SenaGreenDeep
-  UserRole.SUPERVISOR -> BarStationTealLight to BarStationTeal
-  UserRole.WAITER -> StatusWarningLight to StatusWarning
-  UserRole.CHEF_KITCHEN -> SenaMintContainer to SenaGreenPrimary
+private fun roleBadgeColors(role: UserRole, semantic: SenaSemanticColors) = when (role) {
+  UserRole.MANAGER -> semantic.successBg to semantic.successFg
+  UserRole.SUPERVISOR -> semantic.barBg to semantic.barFg
+  UserRole.WAITER -> semantic.warningBg to semantic.warningFg
+  UserRole.CHEF_KITCHEN -> semantic.kitchenBg to semantic.kitchenFg
 }

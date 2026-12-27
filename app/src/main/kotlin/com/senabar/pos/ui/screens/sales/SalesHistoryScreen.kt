@@ -4,14 +4,13 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -34,14 +33,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.senabar.pos.core.security.AuthenticatedUser
 import com.senabar.pos.core.security.AuthorizationGuard
 import com.senabar.pos.core.security.Permission
@@ -51,15 +48,9 @@ import com.senabar.pos.data.local.entity.PaymentMethod
 import com.senabar.pos.data.local.entity.SaleEntity
 import com.senabar.pos.data.local.entity.SaleStatus
 import com.senabar.pos.ui.components.PinOverrideDialog
-import com.senabar.pos.ui.theme.KitchenStationForest
-import com.senabar.pos.ui.theme.KitchenStationForestLight
-import com.senabar.pos.ui.theme.StatusDanger
-import com.senabar.pos.ui.theme.StatusDangerLight
-import com.senabar.pos.ui.theme.StatusSuccess
-import com.senabar.pos.ui.theme.StatusSuccessLight
-import com.senabar.pos.ui.theme.StatusWarning
-import com.senabar.pos.ui.theme.StatusWarningLight
+import com.senabar.pos.ui.theme.SenaBarTheme
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SalesHistoryScreen(
   user: AuthenticatedUser,
@@ -68,11 +59,11 @@ fun SalesHistoryScreen(
   onVoidSale: (saleId: String, reason: String, overridePin: String?, onDone: (Boolean, String?) -> Unit) -> Unit,
   onRecordTabPayment: (saleId: String, amountKes: Double, method: String, ref: String, note: String) -> Unit
 ) {
+  val semantic = SenaBarTheme.colors
   val canDirectVoid = AuthorizationGuard.hasPermission(user, Permission.APPROVE_VOID_OR_REFUND)
   val needsOverrideToVoid = AuthorizationGuard.requiresOverrideFor(user, Permission.APPROVE_VOID_OR_REFUND)
   val todayKey = KesFormatter.todayDateKey()
 
-  // Waiters see their own shift orders today; Supervisors & Managers see venue-wide history
   val visiblePool = remember(sales, user.id, user.isWaiter, todayKey) {
     if (user.isWaiter) {
       sales.filter { it.dateKey == todayKey && it.waiterId == user.id }
@@ -95,7 +86,11 @@ fun SalesHistoryScreen(
     }
   }
 
-  Column(modifier = Modifier.fillMaxSize()) {
+  Column(
+    modifier = Modifier
+      .fillMaxSize()
+      .background(MaterialTheme.colorScheme.background)
+  ) {
     Column(
       modifier = Modifier
         .fillMaxWidth()
@@ -109,7 +104,8 @@ fun SalesHistoryScreen(
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
         maxLines = 1,
-        overflow = TextOverflow.Ellipsis
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.fillMaxWidth()
       )
       LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         items(listOf("All", "Completed", "Voided", "Open Tabs")) { chip ->
@@ -131,6 +127,7 @@ fun SalesHistoryScreen(
         item {
           Text(
             "No orders recorded for this filter yet.",
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(24.dp)
           )
@@ -140,78 +137,57 @@ fun SalesHistoryScreen(
       items(filteredSales, key = { it.id }) { sale ->
         val isVoided = sale.status == SaleStatus.VOIDED
         Card(
-          modifier = Modifier
-            .fillMaxWidth()
-            .wrapContentHeight(),
+          modifier = Modifier.fillMaxWidth(),
           colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
           border = BorderStroke(
             1.dp,
-            if (isVoided) StatusDanger.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outline
+            if (isVoided) semantic.dangerFg.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outline
           ),
           shape = RoundedCornerShape(12.dp)
         ) {
           Column(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
           ) {
-            // Row 1: Table/Receipt (weight 1f) + Payment/Void badge
-            Row(
+            Text(
+              "${sale.tableOrTab.ifBlank { "Bar Counter" }} • ${sale.receiptNo}",
+              style = MaterialTheme.typography.titleSmall,
+              fontWeight = FontWeight.Bold,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+              modifier = Modifier.fillMaxWidth()
+            )
+            Text(
+              "${KesFormatter.formatTimestamp(sale.createdAt)} • ${sale.waiterName}",
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+              modifier = Modifier.fillMaxWidth()
+            )
+
+            // Status & Payment Badges wrap gracefully
+            FlowRow(
               modifier = Modifier.fillMaxWidth(),
-              horizontalArrangement = Arrangement.SpaceBetween,
-              verticalAlignment = Alignment.Top
+              horizontalArrangement = Arrangement.spacedBy(6.dp),
+              verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-              Column(modifier = Modifier.weight(1f)) {
-                Text(
-                  "${sale.tableOrTab.ifBlank { "Bar Counter" }} • ${sale.receiptNo}",
-                  fontSize = 14.sp,
-                  lineHeight = 19.sp,
-                  fontWeight = FontWeight.Bold,
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                  "${KesFormatter.formatTimestamp(sale.createdAt)} • ${sale.waiterName}",
-                  fontSize = 11.sp,
-                  lineHeight = 14.sp,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant,
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis
-                )
-              }
-              Spacer(Modifier.width(8.dp))
               Surface(
-                color = if (isVoided) StatusDangerLight else StatusSuccessLight,
+                color = if (isVoided) semantic.dangerBg else semantic.successBg,
                 shape = RoundedCornerShape(6.dp)
               ) {
                 Text(
                   if (isVoided) "VOIDED" else PaymentMethod.displayLabel(sale.paymentMethod),
-                  color = if (isVoided) StatusDanger else StatusSuccess,
-                  fontSize = 10.sp,
-                  lineHeight = 13.sp,
+                  color = if (isVoided) semantic.dangerFg else semantic.successFg,
+                  style = MaterialTheme.typography.labelSmall,
                   fontWeight = FontWeight.Bold,
                   maxLines = 1,
                   softWrap = false,
                   modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                 )
               }
-            }
-
-            // Row 2: Total KES + Optional KDS Status Pill
-            Row(
-              modifier = Modifier.fillMaxWidth(),
-              horizontalArrangement = Arrangement.SpaceBetween,
-              verticalAlignment = Alignment.CenterVertically
-            ) {
-              Text(
-                KesFormatter.format(sale.totalKes),
-                fontSize = 16.sp,
-                lineHeight = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (isVoided) StatusDanger else MaterialTheme.colorScheme.onSurface,
-                textDecoration = if (isVoided) TextDecoration.LineThrough else TextDecoration.None,
-                maxLines = 1,
-                softWrap = false
-              )
               if (sale.kitchenStatus != KitchenStatus.NONE) {
                 val kdsLabel = when (sale.kitchenStatus) {
                   KitchenStatus.PREPARING -> "Cooking"
@@ -219,25 +195,36 @@ fun SalesHistoryScreen(
                   KitchenStatus.SERVED -> "Picked Up"
                   else -> KitchenStatus.displayLabel(sale.kitchenStatus)
                 }
-                Surface(color = KitchenStationForestLight, shape = RoundedCornerShape(6.dp)) {
+                Surface(color = semantic.kitchenBg, shape = RoundedCornerShape(6.dp)) {
                   Text(
                     "KDS: $kdsLabel",
-                    color = KitchenStationForest,
-                    fontSize = 10.sp,
-                    lineHeight = 13.sp,
+                    color = semantic.kitchenFg,
+                    style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     softWrap = false,
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
                   )
                 }
               }
             }
 
+            // Total on its own full-width line
+            Text(
+              KesFormatter.format(sale.totalKes),
+              style = MaterialTheme.typography.titleLarge,
+              fontWeight = FontWeight.Bold,
+              color = if (isVoided) semantic.dangerFg else MaterialTheme.colorScheme.onSurface,
+              textDecoration = if (isVoided) TextDecoration.LineThrough else TextDecoration.None,
+              maxLines = 1,
+              softWrap = false,
+              modifier = Modifier.fillMaxWidth()
+            )
+
             if (sale.paymentRef.isNotBlank()) {
               Text(
                 "Ref: ${sale.paymentRef}",
-                fontSize = 11.sp,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -245,14 +232,13 @@ fun SalesHistoryScreen(
             }
 
             if (sale.balanceDueKes > 0.0 && !isVoided) {
-              Surface(color = StatusWarningLight, shape = RoundedCornerShape(6.dp)) {
+              Surface(color = semantic.warningBg, shape = RoundedCornerShape(6.dp)) {
                 Text(
                   "Open Tab Due: ${KesFormatter.format(sale.balanceDueKes)}" +
                     if (sale.customerName.isNotBlank()) " (${sale.customerName})" else "",
-                  color = StatusWarning,
-                  fontSize = 11.sp,
-                  fontWeight = FontWeight.SemiBold,
-                  maxLines = 1,
+                  color = semantic.warningFg,
+                  style = MaterialTheme.typography.labelMedium,
+                  maxLines = 2,
                   overflow = TextOverflow.Ellipsis,
                   modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                 )
@@ -264,50 +250,43 @@ fun SalesHistoryScreen(
                 "Voided by ${sale.voidedByName.orEmpty()}" +
                   (if (!sale.overrideApprovedBy.isNullOrBlank()) " (Approved: ${sale.overrideApprovedBy})" else "") +
                   " — Reason: ${sale.voidReason.orEmpty()}",
-                fontSize = 11.sp,
-                lineHeight = 14.sp,
-                color = StatusDanger
+                style = MaterialTheme.typography.bodySmall,
+                color = semantic.dangerFg
               )
             }
 
-            // Action Buttons in scrollable row so they never wrap awkwardly on 360dp phones
-            LazyRow(
+            FlowRow(
               modifier = Modifier.fillMaxWidth(),
-              horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-              item {
-                OutlinedButton(
-                  onClick = { onViewReceipt(sale.id) },
-                  contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                ) {
-                  Text("Receipt", fontSize = 12.sp, maxLines = 1, softWrap = false)
-                }
+              OutlinedButton(
+                onClick = { onViewReceipt(sale.id) },
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+              ) {
+                Text("Receipt", style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
               }
               if (!isVoided && sale.balanceDueKes > 0.0) {
-                item {
-                  OutlinedButton(
-                    onClick = { saleToSettleTab = sale },
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                  ) {
-                    Text("Settle Tab", fontSize = 12.sp, maxLines = 1, softWrap = false)
-                  }
+                OutlinedButton(
+                  onClick = { saleToSettleTab = sale },
+                  contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                  Text("Settle Tab", style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false)
                 }
               }
               if (!isVoided && (canDirectVoid || needsOverrideToVoid)) {
-                item {
-                  OutlinedButton(
-                    onClick = { voidError = null; saleToVoid = sale },
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = StatusDanger),
-                    border = BorderStroke(1.dp, StatusDanger.copy(alpha = 0.6f)),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                  ) {
-                    Text(
-                      if (needsOverrideToVoid) "Void (PIN)" else "Void Order",
-                      fontSize = 12.sp,
-                      maxLines = 1,
-                      softWrap = false
-                    )
-                  }
+                OutlinedButton(
+                  onClick = { voidError = null; saleToVoid = sale },
+                  colors = ButtonDefaults.outlinedButtonColors(contentColor = semantic.dangerFg),
+                  border = BorderStroke(1.dp, semantic.dangerFg.copy(alpha = 0.6f)),
+                  contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                  Text(
+                    if (needsOverrideToVoid) "Void (PIN)" else "Void Order",
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                    softWrap = false
+                  )
                 }
               }
             }
@@ -367,7 +346,10 @@ fun SalesHistoryScreen(
               }
             },
             enabled = reason.trim().length >= 3,
-            colors = ButtonDefaults.buttonColors(containerColor = StatusDanger)
+            colors = ButtonDefaults.buttonColors(
+              containerColor = MaterialTheme.colorScheme.error,
+              contentColor = MaterialTheme.colorScheme.onError
+            )
           ) {
             Text("Confirm Void")
           }

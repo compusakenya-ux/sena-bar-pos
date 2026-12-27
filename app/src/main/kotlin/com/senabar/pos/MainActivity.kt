@@ -7,14 +7,20 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
@@ -23,16 +29,17 @@ import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.PointOfSale
 import androidx.compose.material.icons.filled.Restaurant
-import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -60,7 +67,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.senabar.pos.core.security.AuthorizationGuard
 import com.senabar.pos.core.security.Permission
@@ -84,27 +90,51 @@ class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     setContent {
-      SenaBarPosTheme {
-        SenaBarPosRoot()
+      val vm: SenaBarViewModel = viewModel()
+      val isDarkTheme by vm.isDarkTheme.collectAsState()
+      SenaBarPosTheme(darkTheme = isDarkTheme) {
+        SenaBarPosRoot(vm = vm, isDarkTheme = isDarkTheme)
       }
     }
   }
 }
 
-private enum class AppDestination(val label: String, val icon: ImageVector) {
+private enum class BottomTab(val label: String, val icon: ImageVector) {
   POS("POS", Icons.Default.PointOfSale),
   KITCHEN("Kitchen", Icons.Default.Restaurant),
-  STOCK("Menu", Icons.Default.Inventory2),
+  MENU("Menu", Icons.Default.Inventory2),
   SALES("Sales", Icons.AutoMirrored.Filled.ReceiptLong),
+  MORE("More", Icons.Default.MoreHoriz),
+  SHIFT("Shift", Icons.Default.Assessment)
+}
+
+private enum class MoreSection(val label: String, val icon: ImageVector) {
   REPORTS("Reports", Icons.Default.Assessment),
-  AUDIT("Audit", Icons.Default.Security),
+  AUDIT("Audit", Icons.Default.History),
   USERS("Staff", Icons.Default.People),
   SYNC("Sync", Icons.Default.CloudSync)
 }
 
+@Composable
+private fun ThemeToggleIconButton(
+  isDarkTheme: Boolean,
+  onToggle: () -> Unit
+) {
+  IconButton(onClick = onToggle) {
+    Icon(
+      imageVector = if (isDarkTheme) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+      contentDescription = if (isDarkTheme) "Switch to Light Mode" else "Switch to Dark Mode",
+      tint = MaterialTheme.colorScheme.primary
+    )
+  }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SenaBarPosRoot(vm: SenaBarViewModel = viewModel()) {
+private fun SenaBarPosRoot(
+  vm: SenaBarViewModel,
+  isDarkTheme: Boolean
+) {
   val branchLoaded by vm.branchLoaded.collectAsState()
   val branch by vm.branch.collectAsState()
   val currentUser by vm.currentUser.collectAsState()
@@ -148,26 +178,85 @@ private fun SenaBarPosRoot(vm: SenaBarViewModel = viewModel()) {
   }
 
   if (!branchLoaded) {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    Box(
+      modifier = Modifier
+        .fillMaxSize()
+        .background(MaterialTheme.colorScheme.background),
+      contentAlignment = Alignment.Center
+    ) {
       CircularProgressIndicator()
     }
     return
   }
 
+  // First-run Venue Setup — includes top-right Light/Dark toggle
   val activeBranch = branch
   if (activeBranch == null) {
-    Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
-      Box(modifier = Modifier.padding(padding)) {
+    Scaffold(
+      snackbarHost = { SnackbarHost(snackbarHostState) },
+      topBar = {
+        TopAppBar(
+          colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            titleContentColor = MaterialTheme.colorScheme.onSurface
+          ),
+          title = {
+            Text(
+              "SENA-BAR v1.2 Setup",
+              style = MaterialTheme.typography.titleMedium,
+              fontWeight = FontWeight.Bold,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis
+            )
+          },
+          actions = {
+            ThemeToggleIconButton(isDarkTheme = isDarkTheme, onToggle = vm::toggleTheme)
+          }
+        )
+      }
+    ) { padding ->
+      Box(
+        modifier = Modifier
+          .fillMaxSize()
+          .padding(padding)
+      ) {
         BranchSetupScreen(onCompleteSetup = vm::completeBranchSetup)
       }
     }
     return
   }
 
+  // PIN Login Screen — includes top-right Light/Dark toggle
   val user = currentUser
   if (user == null) {
-    Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
-      Box(modifier = Modifier.padding(padding)) {
+    Scaffold(
+      snackbarHost = { SnackbarHost(snackbarHostState) },
+      topBar = {
+        TopAppBar(
+          colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            titleContentColor = MaterialTheme.colorScheme.onSurface
+          ),
+          title = {
+            Text(
+              activeBranch.branchName,
+              style = MaterialTheme.typography.titleMedium,
+              fontWeight = FontWeight.Bold,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis
+            )
+          },
+          actions = {
+            ThemeToggleIconButton(isDarkTheme = isDarkTheme, onToggle = vm::toggleTheme)
+          }
+        )
+      }
+    ) { padding ->
+      Box(
+        modifier = Modifier
+          .fillMaxSize()
+          .padding(padding)
+      ) {
         PinLoginScreen(
           branch = activeBranch,
           users = activeUsers,
@@ -184,46 +273,54 @@ private fun SenaBarPosRoot(vm: SenaBarViewModel = viewModel()) {
   val canManageSync = AuthorizationGuard.hasPermission(user, Permission.MANAGE_BRANCH_AND_SYNC)
   val canTakeOrders = AuthorizationGuard.hasPermission(user, Permission.TAKE_ORDERS)
 
-  // 4-Role Navigation: Manager, Supervisor & Waiter can all initiate orders in POS; Chef starts on KDS
+  // Max 5 Bottom Tabs with short, non-overlapping labels
   val bottomTabs = remember(user.role) {
     when (user.role) {
       UserRole.MANAGER -> listOf(
-        AppDestination.POS,
-        AppDestination.KITCHEN,
-        AppDestination.STOCK,
-        AppDestination.SALES,
-        AppDestination.REPORTS
+        BottomTab.POS,
+        BottomTab.KITCHEN,
+        BottomTab.MENU,
+        BottomTab.SALES,
+        BottomTab.MORE
       )
       UserRole.SUPERVISOR -> listOf(
-        AppDestination.POS,
-        AppDestination.KITCHEN,
-        AppDestination.STOCK,
-        AppDestination.SALES,
-        AppDestination.REPORTS
+        BottomTab.POS,
+        BottomTab.KITCHEN,
+        BottomTab.MENU,
+        BottomTab.SALES,
+        BottomTab.MORE
       )
       UserRole.WAITER -> listOf(
-        AppDestination.POS,
-        AppDestination.KITCHEN,
-        AppDestination.SALES,
-        AppDestination.REPORTS
+        BottomTab.POS,
+        BottomTab.KITCHEN,
+        BottomTab.SALES,
+        BottomTab.SHIFT
       )
       UserRole.CHEF_KITCHEN -> listOf(
-        AppDestination.KITCHEN,
-        AppDestination.STOCK
+        BottomTab.KITCHEN,
+        BottomTab.MENU
       )
     }
   }
 
-  val defaultDest = if (user.isChefKitchen) AppDestination.KITCHEN else AppDestination.POS
-  var currentDest by remember(user.id, user.role) { mutableStateOf(defaultDest) }
-  var showMoreMenu by remember { mutableStateOf(false) }
+  val availableMoreSections = remember(canViewAudit, canManageUsers, canManageSync) {
+    buildList {
+      add(MoreSection.REPORTS)
+      if (canViewAudit) add(MoreSection.AUDIT)
+      if (canManageUsers) add(MoreSection.USERS)
+      if (canManageSync) add(MoreSection.SYNC)
+    }
+  }
 
-  if ((currentDest == AppDestination.POS && !canTakeOrders) ||
-    (currentDest == AppDestination.AUDIT && !canViewAudit) ||
-    (currentDest == AppDestination.USERS && !canManageUsers) ||
-    (currentDest == AppDestination.SYNC && !canManageSync)
-  ) {
-    currentDest = defaultDest
+  val defaultTab = if (user.isChefKitchen) BottomTab.KITCHEN else BottomTab.POS
+  var currentTab by remember(user.id, user.role) { mutableStateOf(defaultTab) }
+  var currentMoreSection by remember(user.id, user.role) { mutableStateOf(MoreSection.REPORTS) }
+
+  if (currentTab == BottomTab.POS && !canTakeOrders) {
+    currentTab = defaultTab
+  }
+  if (currentMoreSection !in availableMoreSections) {
+    currentMoreSection = availableMoreSections.firstOrNull() ?: MoreSection.REPORTS
   }
 
   val activeKitchenBadgeCount = remember(kitchenOrders, user.role) {
@@ -245,7 +342,10 @@ private fun SenaBarPosRoot(vm: SenaBarViewModel = viewModel()) {
           titleContentColor = MaterialTheme.colorScheme.onSurface
         ),
         title = {
-          Row(verticalAlignment = Alignment.CenterVertically) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+          ) {
             Image(
               painter = painterResource(id = R.drawable.brand_logo),
               contentDescription = "SENA-BAR Logo",
@@ -257,21 +357,38 @@ private fun SenaBarPosRoot(vm: SenaBarViewModel = viewModel()) {
             Column(modifier = Modifier.weight(1f)) {
               Text(
                 activeBranch.branchName,
-                fontSize = 14.sp,
-                lineHeight = 18.sp,
+                style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
               )
-              Text(
-                "${user.fullName} • ${user.role.badgeLabel}",
-                fontSize = 11.sp,
-                lineHeight = 14.sp,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-              )
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+              ) {
+                Text(
+                  user.fullName,
+                  style = MaterialTheme.typography.labelSmall,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
+                  modifier = Modifier.weight(1f, fill = false)
+                )
+                Surface(
+                  color = MaterialTheme.colorScheme.primaryContainer,
+                  shape = RoundedCornerShape(4.dp)
+                ) {
+                  Text(
+                    user.role.badgeLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                  )
+                }
+              }
             }
           }
         },
@@ -279,60 +396,26 @@ private fun SenaBarPosRoot(vm: SenaBarViewModel = viewModel()) {
           if (pendingSyncCount > 0 && canManageSync) {
             Surface(
               color = MaterialTheme.colorScheme.primaryContainer,
-              shape = RoundedCornerShape(12.dp),
-              onClick = { currentDest = AppDestination.SYNC }
+              shape = RoundedCornerShape(10.dp),
+              onClick = {
+                currentMoreSection = MoreSection.SYNC
+                currentTab = BottomTab.MORE
+              }
             ) {
               Text(
                 "Sync ($pendingSyncCount)",
-                fontSize = 10.sp,
-                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 softWrap = false,
-                modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp)
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
               )
             }
           }
 
-          if (canManageUsers || canManageSync || canViewAudit) {
-            Box {
-              IconButton(onClick = { showMoreMenu = true }) {
-                Icon(Icons.Default.Security, contentDescription = "Management Menu")
-              }
-              DropdownMenu(expanded = showMoreMenu, onDismissRequest = { showMoreMenu = false }) {
-                if (canViewAudit) {
-                  DropdownMenuItem(
-                    text = { Text("Immutable Audit Trail") },
-                    leadingIcon = { Icon(Icons.Default.History, contentDescription = null) },
-                    onClick = {
-                      showMoreMenu = false
-                      currentDest = AppDestination.AUDIT
-                    }
-                  )
-                }
-                if (canManageUsers) {
-                  DropdownMenuItem(
-                    text = { Text("Staff & 4-Role Access") },
-                    leadingIcon = { Icon(Icons.Default.People, contentDescription = null) },
-                    onClick = {
-                      showMoreMenu = false
-                      currentDest = AppDestination.USERS
-                    }
-                  )
-                }
-                if (canManageSync) {
-                  DropdownMenuItem(
-                    text = { Text("Venue & Google Sheets Sync") },
-                    leadingIcon = { Icon(Icons.Default.CloudSync, contentDescription = null) },
-                    onClick = {
-                      showMoreMenu = false
-                      currentDest = AppDestination.SYNC
-                    }
-                  )
-                }
-              }
-            }
-          }
+          // Top-Right Light/Dark Theme Toggle on EVERY screen
+          ThemeToggleIconButton(isDarkTheme = isDarkTheme, onToggle = vm::toggleTheme)
 
           IconButton(onClick = { vm.lockSession() }) {
             Icon(Icons.Default.Lock, contentDescription = "Switch User / Lock")
@@ -342,36 +425,35 @@ private fun SenaBarPosRoot(vm: SenaBarViewModel = viewModel()) {
     },
     bottomBar = {
       NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-        bottomTabs.forEach { dest ->
+        bottomTabs.forEach { tab ->
           val label = when {
-            dest == AppDestination.REPORTS && user.isWaiter -> "Shift"
-            dest == AppDestination.STOCK && user.isChefKitchen -> "Menu 86"
-            dest == AppDestination.KITCHEN && user.isChefKitchen -> "KDS"
-            else -> dest.label
+            tab == BottomTab.MENU && user.isChefKitchen -> "Menu 86"
+            tab == BottomTab.KITCHEN && user.isChefKitchen -> "KDS"
+            else -> tab.label
           }
           NavigationBarItem(
-            selected = currentDest == dest,
+            selected = currentTab == tab,
             onClick = {
               vm.touchActivity()
-              currentDest = dest
+              currentTab = tab
             },
             icon = {
-              if (dest == AppDestination.KITCHEN && activeKitchenBadgeCount > 0) {
+              if (tab == BottomTab.KITCHEN && activeKitchenBadgeCount > 0) {
                 BadgedBox(
                   badge = {
                     Badge { Text(activeKitchenBadgeCount.toString(), maxLines = 1, softWrap = false) }
                   }
                 ) {
-                  Icon(dest.icon, contentDescription = label)
+                  Icon(tab.icon, contentDescription = label)
                 }
               } else {
-                Icon(dest.icon, contentDescription = label)
+                Icon(tab.icon, contentDescription = label)
               }
             },
             label = {
               Text(
                 label,
-                fontSize = 10.sp,
+                style = MaterialTheme.typography.labelSmall,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis
@@ -387,8 +469,8 @@ private fun SenaBarPosRoot(vm: SenaBarViewModel = viewModel()) {
         .fillMaxSize()
         .padding(innerPadding)
     ) {
-      when (currentDest) {
-        AppDestination.POS -> PosScreen(
+      when (currentTab) {
+        BottomTab.POS -> PosScreen(
           user = user,
           branch = activeBranch,
           products = products,
@@ -398,7 +480,7 @@ private fun SenaBarPosRoot(vm: SenaBarViewModel = viewModel()) {
           onCheckout = vm::checkoutCart
         )
 
-        AppDestination.KITCHEN -> KitchenDisplayScreen(
+        BottomTab.KITCHEN -> KitchenDisplayScreen(
           user = user,
           tickets = kitchenOrders,
           products = products,
@@ -406,7 +488,7 @@ private fun SenaBarPosRoot(vm: SenaBarViewModel = viewModel()) {
           onToggleItemAvailability = vm::toggleItemAvailability
         )
 
-        AppDestination.STOCK -> InventoryScreen(
+        BottomTab.MENU -> InventoryScreen(
           user = user,
           products = products,
           observeStockHistory = vm::observeStockHistory,
@@ -418,7 +500,7 @@ private fun SenaBarPosRoot(vm: SenaBarViewModel = viewModel()) {
           onToggleAvailability = vm::toggleItemAvailability
         )
 
-        AppDestination.SALES -> SalesHistoryScreen(
+        BottomTab.SALES -> SalesHistoryScreen(
           user = user,
           sales = allSales,
           onViewReceipt = vm::openReceipt,
@@ -426,7 +508,7 @@ private fun SenaBarPosRoot(vm: SenaBarViewModel = viewModel()) {
           onRecordTabPayment = vm::recordTabPayment
         )
 
-        AppDestination.REPORTS -> ReportsScreen(
+        BottomTab.SHIFT -> ReportsScreen(
           user = user,
           dailyReport = dailyReport,
           shiftReport = shiftReport,
@@ -438,29 +520,72 @@ private fun SenaBarPosRoot(vm: SenaBarViewModel = viewModel()) {
           onVoidExpense = vm::voidExpense
         )
 
-        AppDestination.AUDIT -> AuditTrailScreen(
-          entries = auditTrail,
-          ledgerCheck = ledgerCheck,
-          onVerifyLedger = vm::verifyAuditIntegrity
-        )
+        BottomTab.MORE -> Column(modifier = Modifier.fillMaxSize()) {
+          // Clean horizontal section bar inside More (Reports, Audit, Staff, Sync)
+          Surface(
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 1.dp,
+            modifier = Modifier.fillMaxWidth()
+          ) {
+            LazyRow(
+              modifier = Modifier.fillMaxWidth(),
+              contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+              horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+              items(availableMoreSections) { section ->
+                FilterChip(
+                  selected = currentMoreSection == section,
+                  onClick = {
+                    vm.touchActivity()
+                    currentMoreSection = section
+                  },
+                  leadingIcon = { Icon(section.icon, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                  label = { Text(section.label, maxLines = 1, softWrap = false) }
+                )
+              }
+            }
+          }
 
-        AppDestination.USERS -> UsersScreen(
-          users = allUsers,
-          onCreateUser = vm::createUser,
-          onUpdateUser = vm::updateUser
-        )
+          Box(modifier = Modifier.weight(1f)) {
+            when (currentMoreSection) {
+              MoreSection.REPORTS -> ReportsScreen(
+                user = user,
+                dailyReport = dailyReport,
+                shiftReport = shiftReport,
+                managerReport = managerReport,
+                expenses = expenses,
+                onRefresh = vm::refreshReports,
+                onViewReceipt = vm::openReceipt,
+                onRecordExpense = vm::recordExpense,
+                onVoidExpense = vm::voidExpense
+              )
 
-        AppDestination.SYNC -> BranchSyncScreen(
-          branch = activeBranch,
-          pendingSyncCount = pendingSyncCount,
-          isSyncing = isSyncing,
-          onCreateGoogleSheet = vm::startCreateGoogleBranchSheet,
-          onLinkExistingSheet = vm::startLinkExistingSheet,
-          onSyncNow = vm::startSyncNow,
-          onExportCsv = vm::exportCsvBackup,
-          onShareableUri = vm::shareableUriFor,
-          onSaveBranchInfo = vm::updateBranchInfo
-        )
+              MoreSection.AUDIT -> AuditTrailScreen(
+                entries = auditTrail,
+                ledgerCheck = ledgerCheck,
+                onVerifyLedger = vm::verifyAuditIntegrity
+              )
+
+              MoreSection.USERS -> UsersScreen(
+                users = allUsers,
+                onCreateUser = vm::createUser,
+                onUpdateUser = vm::updateUser
+              )
+
+              MoreSection.SYNC -> BranchSyncScreen(
+                branch = activeBranch,
+                pendingSyncCount = pendingSyncCount,
+                isSyncing = isSyncing,
+                onCreateGoogleSheet = vm::startCreateGoogleBranchSheet,
+                onLinkExistingSheet = vm::startLinkExistingSheet,
+                onSyncNow = vm::startSyncNow,
+                onExportCsv = vm::exportCsvBackup,
+                onShareableUri = vm::shareableUriFor,
+                onSaveBranchInfo = vm::updateBranchInfo
+              )
+            }
+          }
+        }
       }
     }
   }
